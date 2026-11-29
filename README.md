@@ -4,7 +4,7 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-11-28_
+_Last checked: 2026-11-29_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
@@ -21,8 +21,8 @@ _Last checked: 2026-11-28_
 | Manic Miner | manicminer | 🔵 | 1.1.1 | 2026-03-01 | 2025-11-04 |
 | -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
-| -- | opengolf | 🟢 | v0.0.4 | 2026-11-08 | -- |
-| -- | opensgolf | 🔵 | v0.9.11 | 2026-11-28 | -- |
+| Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
+| -- | opensgolf | 🔵 | v0.9.12 | 2026-11-29 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
 | -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
