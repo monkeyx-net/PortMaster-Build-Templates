@@ -1,0 +1,62 @@
+Frees torch's memory during the rom conversion (Paper Mario US: 529 MB -> 290 MB peak, same pm64.o2r),
+which runs 1GB devices low on memory.
+
+--- a/src/Companion.cpp
++++ b/src/Companion.cpp
+@@ -871,6 +871,14 @@
+         auto result = this->ParseNode(assetNode, output);
+         if (result.has_value()) {
+             this->gParseResults[this->gCurrentFile].push_back(result.value());
++
++            // PortMaster: PM64 assets don't refer to each other's parsed data, so export and free each one
++            // right away (shapes.yml alone holds every map)
++            if (mShouldProcess && this->gConfig.exporterType == ExportType::Binary && result->type.starts_with("PM64:")) {
++                ProcessExportFile();
++                this->gParseResults.erase(this->gCurrentFile);
++                Decompressor::ClearCache();
++            }
+         }
+ 
+         spdlog::set_pattern(regular);
+@@ -974,6 +982,12 @@
+ 
+         this->gCompanionFiles.clear();
+ 
++        // PortMaster: the write map is only read (and cleared) by the other export types; in binary mode
++        // it kept a second copy of every exported resource until the end
++        if (this->gConfig.exporterType == ExportType::Binary) {
++            continue;
++        }
++
+         if (result.node["offset"]) {
+             auto alignment = GetSafeNode<uint32_t>(result.node, "alignment", impl->GetAlignment());
+             if (!endptr.has_value()) {
+@@ -1333,6 +1347,18 @@
+     }
+ 
+     ProcessExportFile();
++
++    // PortMaster: free this file's parsed assets and decompressed data (kept until the end otherwise)
++    if (mShouldProcess && this->gConfig.exporterType == ExportType::Binary) {
++        this->gParseResults.erase(this->gCurrentFile);
++        Decompressor::ClearCache();
++        // Other files can still look these nodes up, so keep copies; the originals hold on to the whole yaml
++        for (auto& [addr, entry] : this->gAddrMap[this->gCurrentFile]) {
++            std::get<1>(entry).reset(YAML::Clone(std::get<1>(entry)));
++        }
++        this->gNodesByTypeCache.erase(this->gCurrentFile);
++        this->gNodesByTypeCacheValid.erase(this->gCurrentFile);
++    }
+ }
+ 
+ std::vector<fs::directory_entry> Companion::GetAssetYMLs(YAML::Node& rom) const {
+--- a/src/utils/Decompressor.cpp
++++ b/src/utils/Decompressor.cpp
+@@ -383,6 +383,7 @@
+     std::lock_guard<std::mutex> lock(gDecompCacheMutex);
+     for (auto& [key, value] : gCachedChunks) {
+         free(value->data);
++        delete value;
+     }
+     gCachedChunks.clear();
+ }

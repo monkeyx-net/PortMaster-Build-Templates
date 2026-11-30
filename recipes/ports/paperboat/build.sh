@@ -39,6 +39,8 @@ cd PaperBoat
 # torch builds the whole O2R in RAM (and never frees it), which runs 1GB devices out of memory
 # during rom extraction; replace its writer with one that streams entries straight to the file.
 cp "${RECIPE_DIR}/torch/ZWrapper.h" "${RECIPE_DIR}/torch/ZWrapper.cpp" external/torch/src/archive/
+# It also keeps every parsed asset until the end; free them as they are exported.
+git -C external/torch apply "${RECIPE_DIR}/torch/memory.patch" || { echo "Error: torch memory patch did not apply"; exit 1; }
 
 # macros.h defines PACKED, which the builder's fmt 10 (via spdlog in libultraship) uses as a
 # template parameter name; include spdlog first so fmt is parsed before the macro exists.
