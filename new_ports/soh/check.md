@@ -1,6 +1,6 @@
 # check_port: soh
 
-`check_port.sh soh --fix --fix-license` on 2026-11-28 16:58, commit 4f4b757.
+`check_port.sh soh --fix --fix-license` on 2026-11-30 17:50, commit 1b629df.
 
 **Result: ok, 4 warning(s)**
 
@@ -10,12 +10,6 @@
 - libzstd.so.1 (x86_64) is needed by libs.x86_64/libzip.so.5 but not bundled or in cfw_provided: check ldd on devices
 - libcrypto.so.3 (x86_64) is needed by libs.x86_64/libzip.so.5 but not bundled or in cfw_provided: check ldd on devices
 - libbz2.so.1 (x86_64) is needed by soh.elf.x86_64 but not bundled or in cfw_provided: check ldd on devices
-
-## Fixed by --fix
-
-- remove libs.aarch64/libtinyxml2.so.10: build.sh does not copy it for aarch64 (left from an older build)
-- remove libs.aarch64/libz.so.1: build.sh does not copy it for aarch64 (left from an older build)
-- remove libs.x86_64/libtinyxml2.so.10: build.sh does not copy it for x86_64 (left from an older build)
 
 ## Notes
 
