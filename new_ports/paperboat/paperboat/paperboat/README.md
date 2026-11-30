@@ -6,7 +6,7 @@ PaperBoat is the HarbourMasters PC port of Paper Mario, built from the decompila
 
 ### Installation
 
-You need to provide your own rom. Copy your Paper Mario US `.z64` rom (SHA1 `3837f44cda784b466c9a2d99df70d77c322b97a0`) to `ports/paperboat/baseroms`. On first launch the game offers to convert it to `pm64.o2r`: answer Yes to each prompt (D-pad and A). The conversion can take a few minutes, after which the rom can be deleted. On devices with 1GB of RAM or less, answer No to "Run PaperBoat?" after the conversion and start the port again.
+You need to provide your own rom. Copy your Paper Mario US `.z64` rom (SHA1 `3837f44cda784b466c9a2d99df70d77c322b97a0`) to `ports/paperboat/baseroms`. On first launch the game offers to convert it to `pm64.o2r`: answer Yes to each prompt (D-pad and A). The conversion can take a few minutes, after which the rom can be deleted.
 
 Mods can be added to the `ports/paperboat/mods` folder. Logs are written to `ports/paperboat/log.txt`; please include it when reporting an issue.
 
