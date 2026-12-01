@@ -11,9 +11,6 @@
     "port_version": "v0.9.2",
     "port_download": "https://github.com/giuppe/epiphany-game/archive/refs/tags/v0.9.2.tar.gz"
   },
-  "screenshot": {
-    "delay": 8
-  },
   "test": {
     "delay": 12,
     "keys": "start 3 a 3"
