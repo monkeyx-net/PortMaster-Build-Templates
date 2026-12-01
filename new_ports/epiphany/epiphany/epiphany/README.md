@@ -1,4 +1,5 @@
 ## Notes
+
 Thanks to Giuseppe D'Aquì for creating this game.
 
 [https://github.com/giuppe/epiphany-game](https://github.com/giuppe/epiphany-game)
@@ -14,6 +15,9 @@ Thanks to Giuseppe D'Aquì for creating this game.
 | Start | Select |
 | Select | Back / Quit |
 
-## Compiling
+## Compile
 
 GitHub Actions automatic [build](https://github.com/monkeyx-net/PortMaster-Build-Templates)
+
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [giuppe/epiphany-game](https://github.com/giuppe/epiphany-game). The recipe folder [recipes/ports/epiphany](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/epiphany) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder. The build steps are in `build.sh`.

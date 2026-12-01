@@ -1,11 +1,11 @@
 # check_port: epiphany
 
-`check_port.sh epiphany --test` on 2026-11-22 18:35, commit 5d6b25891.
+`check_port.sh epiphany --fix --fix-license` on 2026-12-01 15:06, commit e9c32e8.
 
-**Result: dry run, changes: 3 for --fix; 0 error(s) left, 0 warning(s)**
+**Result: ok, 0 warning(s)**
 
-## To fix with --fix
+## Fixed by --fix
 
 - Epiphany.sh:22: change "> file" to ": > file" (SC2188)
 - add ## Compile section to README.md
-- README.md sections: ## Notes, ## Controls, ## Compiling -> ## Notes, ## Controls, ## Compile
+- README.md sections: ## Notes, ## Controls, ## Compiling, ## Compile -> ## Notes, ## Controls, ## Compile
