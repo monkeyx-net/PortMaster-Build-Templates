@@ -2,6 +2,8 @@
 # screenshot.sh
 #
 # Runs a port's x86_64 build under Xvfb and captures a 640x480 screenshot.png.
+# Only when the port has no screenshot.png yet, or just the generated placeholder: an
+# existing one may be hand-taken. Delete screenshot.png to have the next build retake it.
 # Opt-in per port via a "screenshot" object in recipe.json:
 #
 #   "screenshot": {
@@ -31,6 +33,10 @@ args=$(jq -r '.screenshot.args // ""' "$recipe")
 env=$(jq -r '.screenshot.env // ""' "$recipe")
 exe="$(jq -r '.source.port_exe' "$recipe").x86_64"
 port_dir=$(dirname "$(jq -r '.port_json' "$recipe")")
+
+if [[ -f "$port_dir/screenshot.png" ]] && ! grep -qa 'PortMaster placeholder' "$port_dir/screenshot.png"; then
+    echo "$port already has a screenshot.png -- keeping it (delete it to retake)"; exit 0
+fi
 
 if ! command -v Xvfb > /dev/null || ! command -v xdotool > /dev/null; then
     apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb xdotool > /dev/null
