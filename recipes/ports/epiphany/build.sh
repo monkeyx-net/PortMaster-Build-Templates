@@ -15,6 +15,11 @@ cd "new_ports/${PORT_FOLDER}/source"
 patch -p1 -N -r - < "${RECIPE_DIR}/epiphany-display.patch" || true
 grep -q 'SDL_GetDesktopDisplayMode' src/epiconfig.cpp && grep -q 'SDL_WINDOW_FULLSCREEN_DESKTOP;' src/screen.cpp || { echo "Error: display patch did not apply"; exit 1; }
 
+# Sprites are blended pixel by pixel although they are opaque, which drops to a few FPS on slow CPUs: copy
+# them, and only draw what is on screen
+patch -p1 -N -r - < "${RECIPE_DIR}/epiphany-blit.patch" || true
+grep -q 'SDL_BLENDMODE_NONE' src/surface.cpp && grep -q 'SDL_BLENDMODE_NONE' src/fonts/SFont.c && grep -q 'SDL_SetClipRect' src/screen.cpp || { echo "Error: blit patch did not apply"; exit 1; }
+
 # Start fullscreen so the game fills the screen on KMSDRM
 sed -i 's/m_fullscreen = false;/m_fullscreen = true;/' src/epiconfig.cpp
 
