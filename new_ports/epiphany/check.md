@@ -1,5 +1,5 @@
 # check_port: epiphany
 
-`check_port.sh epiphany --fix --fix-license` on 2026-12-01 16:33, commit 65a127e.
+`check_port.sh epiphany` on 2026-12-01 20:26, commit a9197230b.
 
 **Result: ok, 0 warning(s)**

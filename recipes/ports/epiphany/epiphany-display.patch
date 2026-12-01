@@ -1,0 +1,41 @@
+--- a/src/epiconfig.cpp
++++ b/src/epiconfig.cpp
+@@ -31,6 +31,13 @@
+ 
+ 	m_base_screen_size = {640,360};
+ 
++	// Fill the display: show more of the level on screens taller than 16:9
++	SDL_DisplayMode mode;
++	if(SDL_GetDesktopDisplayMode(0, &mode)==0 && mode.w>0)
++	{
++		m_base_screen_size.y = SDL_max(360, SDL_min(640, 640*mode.h/mode.w));
++	}
++
+ 	//size in cells
+ 	m_map_size_x=32;
+ 	m_map_size_y=32;
+--- a/src/screen.cpp
++++ b/src/screen.cpp
+@@ -88,11 +88,21 @@
+ 
+ 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+ 	
++	// Start fullscreen at the display's size rather than resizing a window afterwards
++	Uint32 flags = SDL_WINDOW_SHOWN|SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI;
++	SDL_DisplayMode mode;
++	if(Epiconfig::instance()->get_fullscreen() && SDL_GetDesktopDisplayMode(0, &mode)==0)
++	{
++		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
++		resolution_x = mode.w;
++		resolution_y = mode.h;
++	}
++
+ 	m_window = SDL_CreateWindow("Epiphany",
+                           SDL_WINDOWPOS_UNDEFINED,
+                           SDL_WINDOWPOS_UNDEFINED,
+                           resolution_x, resolution_y,
+-                          SDL_WINDOW_SHOWN|SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
++                          flags);
+ 
+ 	//m_screen = SDL_SetVideoMode(resolution_x, resolution_y, 0, SDL_HWSURFACE|SDL_DOUBLEBUF);
+ 	if(m_window == NULL)

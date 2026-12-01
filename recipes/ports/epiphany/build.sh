@@ -7,7 +7,13 @@ PORT_BUILD="$2"
 PORT_EXE="$3"
 ARCH="$4"
 
+RECIPE_DIR="$(pwd)/recipes/ports/${PORT_FOLDER}"
 cd "new_ports/${PORT_FOLDER}/source"
+
+# Upstream is fixed at 640x360 (16:9) and resizes its window to fullscreen after creating it: use the
+# display's shape (640x480 on 4:3) and create the window fullscreen
+patch -p1 -N -r - < "${RECIPE_DIR}/epiphany-display.patch" || true
+grep -q 'SDL_GetDesktopDisplayMode' src/epiconfig.cpp && grep -q 'SDL_WINDOW_FULLSCREEN_DESKTOP;' src/screen.cpp || { echo "Error: display patch did not apply"; exit 1; }
 
 # Start fullscreen so the game fills the screen on KMSDRM
 sed -i 's/m_fullscreen = false;/m_fullscreen = true;/' src/epiconfig.cpp
