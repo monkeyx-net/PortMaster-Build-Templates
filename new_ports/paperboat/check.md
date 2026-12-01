@@ -1,6 +1,6 @@
 # check_port: paperboat
 
-`check_port.sh paperboat --fix --fix-license` on 2026-11-30 20:14, commit 8b84534.
+`check_port.sh paperboat --fix --fix-license` on 2026-12-01 19:38, commit 5bbd052.
 
 **Result: ok, 2 warning(s)**
 
