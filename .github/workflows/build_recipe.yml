@@ -338,14 +338,12 @@ jobs:
           TAG="${PORT_FOLDER}-${PORT_VERSION//:/-}"
 
           # Point the tag at a parentless commit with only this port's files, so the release's "Source
-          # code" archives hold just those and follow rebuilds. Recipes come from the commit that was
-          # built; HEAD may have pulled newer ones.
+          # code" archives hold just those and follow rebuilds. The recipe comes from the commit that was
+          # built; HEAD may have pulled a newer one.
           export GIT_INDEX_FILE="$(mktemp -u)"
           git read-tree --empty
           git read-tree --prefix="new_ports/${PORT_FOLDER}/" "HEAD:new_ports/${PORT_FOLDER}"
-          for d in "recipes/ports/${{ matrix.port }}" recipes/templates; do
-            git read-tree --prefix="$d/" "${GITHUB_SHA}:$d"
-          done
+          git read-tree --prefix="recipes/ports/${{ matrix.port }}/" "${GITHUB_SHA}:recipes/ports/${{ matrix.port }}"
           TREE=$(git write-tree)
           unset GIT_INDEX_FILE
           COMMIT=$(git commit-tree "$TREE" -m "$TAG source")
