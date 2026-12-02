@@ -1,0 +1,30 @@
+{
+  "version": 4,
+  "name": "openswos.zip",
+  "items": ["OpenSWOS.sh", "openswos"],
+  "items_opt": [],
+  "attr": {
+    "title": "OpenSWOS",
+    "porter": ["jhob101", "monkeyx-net"],
+    "desc": "Sensible World of Soccer 96/97 rebuilt in C from the original Amiga game: friendlies, leagues, cups, the career mode with transfers and management, and online multiplayer.",
+    "desc_md": null,
+    "inst": "Copy your own Sensible World of Soccer 96/97 (the GOG PC version's game folder, and/or the two Amiga .adf disks) to ports/openswos/gamedata. The game data is made from it on first launch.",
+    "inst_md": null,
+    "genres": ["sports"],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [
+      {
+        "developerurl": "",
+        "gameurl": "https://www.gog.com/en/game/sensible_world_of_soccer_9697",
+        "name": "GOG"
+      }
+    ],
+    "availability": "",
+    "reqs": [],
+    "arch": ["aarch64", "x86_64"],
+    "min_glibc": "2.29"
+  }
+}

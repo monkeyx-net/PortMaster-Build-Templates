@@ -30,6 +30,7 @@ on:
           - 'onsyuri'
           - 'opengolf'
           - 'opensgolf'
+          - 'openswos'
           - 'paperboat'
           - 'pikifen'
           - 'recwars'
