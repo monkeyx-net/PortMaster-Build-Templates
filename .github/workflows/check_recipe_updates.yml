@@ -29,6 +29,8 @@ jobs:
       - name: Run check_updates.sh
         run: |
           recipes/templates/scripts/check_updates.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit updated recipes
         run: |

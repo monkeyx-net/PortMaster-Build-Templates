@@ -43,30 +43,39 @@ done
 
 # ─── API helpers ─────────────────────────────────────────────────────────────
 
+# GitHub API GET. Unauthenticated calls get 60 an hour per IP, which shared CI runners use
+# up; the workflow passes GITHUB_TOKEN for the authenticated limit.
+gh_api() {
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+        curl -sf -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/$1"
+    else
+        curl -sf "https://api.github.com/$1"
+    fi
+}
+
 # Latest release tag for a GitHub repo, empty string if none.
 gh_latest_release() {
-    curl -sf "https://api.github.com/repos/$1/releases/latest" \
+    gh_api "repos/$1/releases/latest" \
         | jq -r '.tag_name // empty' 2>/dev/null || true
 }
 
 # Highest plain version tag (1.2.3 / v1.2.3, no -rc or branch-like tags) for repos without
 # GitHub releases. The /tags API is sorted by name, not version, so list all tag refs.
 gh_highest_version_tag() {
-    curl -sf "https://api.github.com/repos/$1/git/matching-refs/tags/" \
+    gh_api "repos/$1/git/matching-refs/tags/" \
         | jq -r '.[].ref | sub("^refs/tags/"; "")' 2>/dev/null \
         | grep -E '^v?[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1 || true
 }
 
-# Default branch name for a GitHub repo.
+# Default branch name for a GitHub repo (git, not the API: no rate limit).
 gh_default_branch() {
-    curl -sf "https://api.github.com/repos/$1" \
-        | jq -r '.default_branch // empty' 2>/dev/null || true
+    git ls-remote --symref "https://github.com/$1.git" HEAD 2>/dev/null \
+        | sed -n 's|^ref: refs/heads/\(.*\)\tHEAD$|\1|p' || true
 }
 
-# Full SHA of the HEAD commit on a GitHub branch.
+# Full SHA of the HEAD commit on a GitHub branch (git, not the API: no rate limit).
 gh_branch_sha() {
-    curl -sf "https://api.github.com/repos/$1/commits/$2" \
-        | jq -r '.sha // empty' 2>/dev/null || true
+    git ls-remote "https://github.com/$1.git" "refs/heads/$2" 2>/dev/null | cut -f1 || true
 }
 
 # Full SHA of the HEAD commit on a Codeberg branch (Gitea API).
@@ -165,13 +174,18 @@ check_port() {
             else
                 local sha
                 sha=$(gh_branch_sha "$repo" "$branch")
-                # Pin the download to the commit so later pushes don't change it
-                [[ -n "$sha" ]] && upstream_version="commit:${sha:0:7}"
-                upstream_url="https://github.com/${repo}/archive/${sha:-refs/heads/$branch}.zip"
-                fetch "$upstream_url" "$tmpdir/source.zip" \
-                    || { fetch_error=true; }
-                [[ "$fetch_error" == false ]] \
-                    && upstream_checksum=$(sha256sum "$tmpdir/source.zip" | cut -d' ' -f1)
+                # Pin the download to the commit so later pushes don't change it; without
+                # the commit, leave the recipe alone (build.sh may read it from port_download)
+                if [[ -z "$sha" ]]; then
+                    fetch_error=true
+                else
+                    upstream_version="commit:${sha:0:7}"
+                    upstream_url="https://github.com/${repo}/archive/${sha}.zip"
+                    fetch "$upstream_url" "$tmpdir/source.zip" \
+                        || { fetch_error=true; }
+                    [[ "$fetch_error" == false ]] \
+                        && upstream_checksum=$(sha256sum "$tmpdir/source.zip" | cut -d' ' -f1)
+                fi
             fi
         fi
 
@@ -207,13 +221,15 @@ check_port() {
 
         local sha
         sha=$(gh_branch_sha "$repo" "$branch")
-        [[ -n "$sha" ]] && upstream_version="commit:${sha:0:7}"
-
-        upstream_url="$port_url"
-        [[ -n "$sha" ]] && upstream_url="https://github.com/${repo}/archive/${sha}.${ext}"
-        fetch "$upstream_url" "$tmpdir/source.$ext" || { fetch_error=true; }
-        [[ "$fetch_error" == false ]] \
-            && upstream_checksum=$(sha256sum "$tmpdir/source.$ext" | cut -d' ' -f1)
+        if [[ -z "$sha" ]]; then
+            fetch_error=true
+        else
+            upstream_version="commit:${sha:0:7}"
+            upstream_url="https://github.com/${repo}/archive/${sha}.${ext}"
+            fetch "$upstream_url" "$tmpdir/source.$ext" || { fetch_error=true; }
+            [[ "$fetch_error" == false ]] \
+                && upstream_checksum=$(sha256sum "$tmpdir/source.$ext" | cut -d' ' -f1)
+        fi
 
     # ── (4) GitHub tree/branch web URL ───────────────────────────────────────
     # e.g. https://github.com/Owner/Repo/tree/branch-name
@@ -223,12 +239,15 @@ check_port() {
 
         local sha
         sha=$(gh_branch_sha "$repo" "$branch")
-        [[ -n "$sha" ]] && upstream_version="commit:${sha:0:7}"
-
-        upstream_url="https://github.com/${repo}/archive/${sha:-refs/heads/$branch}.zip"
-        fetch "$upstream_url" "$tmpdir/source.zip" || { fetch_error='true'; }
-        [[ "$fetch_error" == 'false' ]] \
-            && upstream_checksum=$(sha256sum "$tmpdir/source.zip" | cut -d' ' -f1)
+        if [[ -z "$sha" ]]; then
+            fetch_error=true
+        else
+            upstream_version="commit:${sha:0:7}"
+            upstream_url="https://github.com/${repo}/archive/${sha}.zip"
+            fetch "$upstream_url" "$tmpdir/source.zip" || { fetch_error=true; }
+            [[ "$fetch_error" == false ]] \
+                && upstream_checksum=$(sha256sum "$tmpdir/source.zip" | cut -d' ' -f1)
+        fi
 
     # ── (6) Codeberg URL ──────────────────────────────────────────────────────
     # e.g. https://codeberg.org/owner/repo/archive/master.zip
