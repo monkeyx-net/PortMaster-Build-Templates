@@ -101,5 +101,54 @@
     "^libogg\\.so", "^libvorbis", "^libopenal\\.so", "^libpulse", "^libcrypt\\.so",
     "^liblzma\\.so", "^libutil\\.so", "^libresolv\\.so", "^libatomic\\.so", "^libSDL-1\\.2\\.so",
     "^libX11\\.so", "^libwayland-"
+  ],
+  "_gptk": "gptokeyb key tables (from pmcheck: gptokeyb src/config.cpp + util.cpp, gptokeyb2 src/keys.c @ 647b46f). An unknown key name leaves the button dead (error).",
+  "gptk_keys": [
+    "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4", "5",
+    "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "@", "[", "\\", "]", "^", "_", "`", "a", "alt", "b",
+    "backspace", "c", "capslock", "ctrl", "d", "delete", "down", "e", "end", "enter", "esc", "f", "f1", "f10",
+    "f11", "f12", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "g", "h", "home", "i", "insert", "j", "k",
+    "l", "left", "leftalt", "leftctrl", "leftshift", "m", "menu", "mouse_left", "mouse_right", "n", "numpad*",
+    "numpad+", "numpad,", "numpad-", "numpad.", "numpad/", "numpad0", "numpad1", "numpad2", "numpad3",
+    "numpad4", "numpad5", "numpad6", "numpad7", "numpad8", "numpad9", "numpadenter", "o", "p", "pagedown",
+    "pageup", "pause", "q", "r", "right", "rightalt", "rightctrl", "rightshift", "s", "shift", "space", "t",
+    "tab", "u", "up", "v", "w", "x", "y", "z", "{", "|", "}", "~", "€"
+  ],
+  "gptk_buttons": [
+    "a", "a_hk", "b", "b_hk", "back", "down", "guide", "l1", "l1_hk", "l2", "l2_hk", "l3", "left",
+    "left_analog_down", "left_analog_left", "left_analog_right", "left_analog_up", "r1", "r1_hk", "r2",
+    "r2_hk", "r3", "right", "right_analog_down", "right_analog_left", "right_analog_right", "right_analog_up",
+    "start", "up", "x", "x_hk", "y", "y_hk"
+  ],
+  "gptk_numeric": [
+    "deadzone", "deadzone_delay", "deadzone_scale", "deadzone_triggers", "deadzone_x", "deadzone_y",
+    "dpad_mouse_step", "mouse_delay", "mouse_scale", "mouse_slow_scale", "repeat_delay", "repeat_interval"
+  ],
+  "gptokeyb2_keys": [
+    " ", "!", "\"", "#", "$", "%", "&", "'", "(", ")", "*", "+", ",", "-", ".", "/", "0", "1", "2", "3", "4",
+    "5", "6", "7", "8", "9", ":", ";", "<", "=", ">", "?", "@", "A", "B", "C", "D", "E", "F", "G", "H", "I",
+    "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "[", "\\", "]", "^",
+    "_", "`", "a", "alt", "b", "backspace", "c", "capslock", "ctrl", "d", "delete", "down", "e", "end",
+    "enter", "esc", "f", "f1", "f10", "f11", "f12", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "g", "h",
+    "home", "i", "insert", "j", "k", "l", "left", "left_alt", "left_ctrl", "left_shift", "leftalt",
+    "leftctrl", "leftshift", "m", "menu", "mouse_back", "mouse_forward", "mouse_left", "mouse_middle",
+    "mouse_right", "mouse_wheel_down", "mouse_wheel_up", "n", "numpad*", "numpad+", "numpad,", "numpad-",
+    "numpad.", "numpad/", "numpad0", "numpad1", "numpad2", "numpad3", "numpad4", "numpad5", "numpad6",
+    "numpad7", "numpad8", "numpad9", "numpadenter", "o", "p", "page_down", "page_up", "pagedown", "pageup",
+    "pause", "q", "r", "right", "right_alt", "right_ctrl", "right_shift", "rightalt", "rightctrl",
+    "rightshift", "s", "shift", "space", "t", "tab", "u", "up", "v", "w", "x", "y", "z", "{", "|", "}", "~"
+  ],
+  "gptokeyb2_special": [
+    "add_alt", "add_ctrl", "add_letter", "add_shift", "alt", "arrow_keys", "cancel_text", "clear", "ctrl",
+    "finish_text", "hold_state", "lower_case", "mouse_absolute", "mouse_left", "mouse_middle",
+    "mouse_movement", "mouse_right", "mouse_slow", "mouse_wheel_down", "mouse_wheel_up", "next_letter",
+    "next_word", "parent", "pop_state", "prev_letter", "prev_word", "push_state", "remove_letter", "repeat",
+    "set_state", "shift", "toggle_case", "upper_case"
+  ],
+  "gptokeyb2_buttons": [
+    "a", "b", "back", "down", "dpad", "guide", "hotkey", "l1", "l2", "l3", "left", "left_analog",
+    "left_analog_down", "left_analog_left", "left_analog_right", "left_analog_up", "r1", "r2", "r3", "right",
+    "right_analog", "right_analog_down", "right_analog_left", "right_analog_right", "right_analog_up",
+    "select", "start", "up", "x", "y"
   ]
 }

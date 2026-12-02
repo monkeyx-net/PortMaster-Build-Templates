@@ -2,7 +2,9 @@
 # check_port.sh
 #
 # Static checks on a port folder (new_ports/<port>/<port>/) for the problems
-# PortMaster-New reviewers reject ports for. Errors fail (exit 1); everything
+# PortMaster-New reviewers reject ports for, including the ERROR rules of their checker
+# pmcheck (https://github.com/PortsMaster/pmcheck); the launcher, .gptk/.ini, archive and
+# game-licence ones are in check_port_rules.py. Errors fail (exit 1); everything
 # else is printed as a ::warning::. package.sh runs it before zipping, so CI
 # runs it on every build.
 #
@@ -18,7 +20,7 @@
 #
 # --fix repairs what can be repaired instead of reporting it (package.sh passes it, so
 # builds stay correct): writes the glibc the aarch64 binaries need to attr.min_glibc in
-# port.json, letterboxes screenshot.png to 640x480 and compresses screenshot/cover to <100 kB,
+# port.json, letterboxes screenshot.png and cover.png to 640x480 and compresses them to <100 kB,
 # and for warnings: sets the launcher to 644, fixes shellcheck SC2188 (bare "> file"),
 # drops built-in runtimes from attr.runtime, renames LICENSE_x/LICENSE-x to LICENSE.x.txt
 # appends a ## Compile section to README.md if missing and moves README.md to the
@@ -140,6 +142,14 @@ while IFS= read -r f; do
         || err "\"$f\" is in $root but not in port.json items"
 done < <(find "$root" -mindepth 1 -maxdepth 1 ! -name .gitkeep -printf '%f\n')
 [[ -d "$dir/$port" ]] && err "nested duplicate folder $dir/$port"
+# PortMaster-New's name_cleaner: lowercase letters, digits, _ - and single dots
+[[ "$port" =~ ^[a-z0-9_.-]+$ && "$port" != *..* ]] || err "port folder name \"$port\" is not clean (lowercase a-z 0-9 _ - . only)"
+[[ -f "$dir/README.md" ]] || err "no README.md in $port/ (PortMaster-New requires one: ## Notes, ## Controls, ## Compile)"
+links=$(find "$root" -type l -printf '%P\n' | head -n 5)
+[[ -n "$links" ]] && err "symlinks break on FAT/exFAT and in zips, replace them with the real file (libs: one file named after the SONAME): ${links//$'\n'/, }"
+while IFS= read -r f; do
+    err "$f is $(( $(stat -c%s "$root/$f") >> 20 )) MB: GitHub rejects files over 100 MB, split it"
+done < <(find "$root" -type f -size +100M -printf '%P\n')
 
 # attr keys, genres and arches against port_rules.json
 while IFS= read -r l; do err "$l"; done < <(jq -r --slurpfile r "$rules" '
@@ -153,6 +163,16 @@ while IFS= read -r l; do err "$l"; done < <(jq -r --slurpfile r "$rules" '
             | "port.json arch \"\(.)\" is not one of: \($r.arches | join(", "))" end)' "$pj")
 while IFS= read -r k; do warn "port.json attr.$k is not a PortMaster field"; done \
     < <(jq -r --slurpfile r "$rules" '.attr | keys[] | select(. as $k | $r[0].port_json_attrs | index($k) | not)' "$pj")
+# fields PortMaster shows or needs (pmcheck port.json.*)
+while IFS= read -r l; do err "$l"; done < <(jq -r '.attr as $a
+    | (("title", "desc", "inst") | select(($a[.] // "" | tostring | test("\\S")) | not) | "port.json attr.\(.) is empty"),
+      (if [$a.porter // [] | if type == "array" then .[] else . end | select(tostring | test("\\S"))] | length == 0
+       then "port.json attr.porter is empty" else empty end),
+      ($a.store // [] | if type == "array" then .[] else . end
+       | select(type != "object" or (has("name") and has("gameurl") | not))
+       | "port.json attr.store entries must be objects with name/gameurl/developerurl, got \(tojson)"),
+      (if $a.rtr == true and $a.availability == "paid"
+       then "port.json attr.rtr is true but availability is \"paid\": the player supplies the game files, so rtr must be false" else empty end)' "$pj")
 
 # ---------------------------------------------------------------- launcher and .gptk
 # the launcher and anything it sources or hands to gptokeyb
@@ -195,6 +215,14 @@ if [[ -f "$sh" ]]; then
 else
     err "launcher $launcher not found"
 fi
+
+# pmcheck's ERROR rules for every launcher (shebang, header, GAMEDIR, HOME, LD_PRELOAD, libgl, tar -z,
+# SDL drivers, pm_message, gptokeyb and its -c file, bash -n), .gptk/.ini key names, archive
+# ownership and the game licence of rtr ports: check_port_rules.py, key tables in port_rules.json
+while IFS=$'\t' read -r sev msg; do
+    case $sev in E) err "$msg" ;; W) warn "$msg" ;; *) note "$msg" ;; esac
+done < <(python3 -I "$(dirname "${BASH_SOURCE[0]}")/check_port_rules.py" "$root" "$port" "$rules" \
+    || echo $'E\tcheck_port_rules.py failed')
 
 # ---------------------------------------------------------------- binaries and bundled libraries
 # Lists in port_rules.json: banned_libs (the CFW ships a device-specific build; error),
@@ -260,6 +288,8 @@ while IFS= read -r -d '' f; do
             [[ "$name" =~ ${b%%$'\t'*} ]] && err "bundles $rel: ${b#*$'\t'}"
         done
         [[ "$name" =~ $gl_re && "$rel" != gl4es.*/* ]] && err "bundles $rel: libGL/libEGL only belong in a gl4es.<arch>/ folder"
+        [[ "$name" == libSDL3.so* ]] && ! grep -qa SDL3SHIM_ "$f" \
+            && err "bundles $rel, upstream SDL3: ship libSDL3.so.0 from the sdl3-sdl2-backend shim (github.com/bmdhacks/SDL/tree/sdl2-backend), which hands video, audio and input to the CFW's SDL2"
         if [[ "$name" =~ $common_re ]]; then
             # --test lists the removal too (as SC2188 above), so it is not also a warning
             if [[ -n "$bloat" || "$fix" == --test ]]; then
@@ -691,8 +721,8 @@ if [[ -f "$readme" ]]; then
 fi
 
 # ---------------------------------------------------------------- screenshot and cover
-# PortMaster wants both under 100 kB and the screenshot 640x480. --fix letterboxes the
-# screenshot to 640x480 and re-encodes oversized images with fewer palette colours
+# PortMaster wants both under 100 kB and 640x480 (pmcheck errors on either size). --fix letterboxes
+# them to 640x480 and re-encodes oversized images with fewer palette colours
 # (pngquant if installed, else ImageMagick) until they fit.
 max_bytes=100000
 png_size() { od -An -tu1 -j16 -N8 "$1" | awk '{printf "%dx%d", $1*16777216+$2*65536+$3*256+$4, $5*16777216+$6*65536+$7*256+$8}'; }
@@ -721,7 +751,7 @@ shrink_png() {
 for img in screenshot.png cover.png; do
     f="$dir/$img"
     if [[ ! -f "$f" ]]; then warn "no $img (make_images.sh creates a placeholder)"; continue; fi
-    if [[ "$img" == screenshot.png && "$(png_size "$f")" != 640x480 ]]; then
+    if [[ "$(png_size "$f")" != 640x480 ]]; then
         if fixing && [[ -n "$im" ]]; then
             fixit --fix "letterbox $img from $(png_size "$f") to 640x480" \
                 "$im" "$f" -resize 640x480 -background black -gravity center -extent 640x480 "$f"
