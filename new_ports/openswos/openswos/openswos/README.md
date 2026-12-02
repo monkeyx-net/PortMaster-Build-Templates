@@ -18,15 +18,16 @@ Settings (`SWOS.ini`), saves and `SWOS.log` are in `ports/openswos/conf/`. The p
 | Button | Action |
 |--|--|
 | D-pad / Left stick | Move |
-| A / B | Fire (B also skips) |
+| A | Fire |
+| B | Fire/skip |
 | Start | Pause |
 | Select | Statistics |
-| Y | Instant replay |
-| X | Replay after the match |
-| L2 | ESC (quit the match) |
+| Y | Replay |
+| X | Highlights |
+| L2 | ESC |
 | Select + Start | Exit |
 
-The game reads the gamepad itself; `openswos.gptk` only adds ESC on L2.
+Y is the instant replay, X the replay after the match, and L2 (ESC) quits the match. The game reads the gamepad itself; `openswos.gptk` only adds ESC on L2. The launcher shows the controls for 10 seconds before the game (any button skips).
 
 ## Compile
 

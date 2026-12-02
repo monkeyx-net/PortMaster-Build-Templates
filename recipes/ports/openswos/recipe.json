@@ -14,5 +14,6 @@
   "includes": [
     "extract/main.lua",
     "extract/conf.lua"
-  ]
+  ],
+  "controls": "controls/controls.png"
 }

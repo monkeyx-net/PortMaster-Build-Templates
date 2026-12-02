@@ -31,6 +31,8 @@ export SWOS_ASSETS="$GAMEDIR/assets"
 # DOS style runs at 70 Hz: show 6 frames in 7 on 60 Hz screens instead of running slow
 export SWOS_FRAME_SKIP=1
 
+source $controlfolder/runtimes/"love_11.5"/love.txt
+
 # swosdata makes the game data in assets/ from the player's copy of SWOS in gamedata/
 # (the GOG PC game, Amiga .adf disks, ...). An assets/ folder made by OpenSWOS Setup works too.
 if ! grep -q "^teams = [0-9]" assets/ASSETS.ini 2>/dev/null; then
@@ -41,10 +43,12 @@ if ! grep -q "^teams = [0-9]" assets/ASSETS.ini 2>/dev/null; then
     exit 0
   fi
   mkdir -p assets
-  source $controlfolder/runtimes/"love_11.5"/love.txt
   $LOVE_RUN "$GAMEDIR/extract" --text "Making the game data from your copy of SWOS..." \
     --run "./swosdata.${DEVICE_ARCH} --scan gamedata --out assets && grep -q '^teams = [0-9]' assets/ASSETS.ini" || exit 1
 fi
+
+# Controls screen for 10 seconds (any button skips)
+$LOVE_RUN controls/controls.love controls/controls.png 10 $DISPLAY_WIDTH $DISPLAY_HEIGHT
 
 # The game reads the gamepad itself; see openswos.gptk
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./openswos.gptk" &
