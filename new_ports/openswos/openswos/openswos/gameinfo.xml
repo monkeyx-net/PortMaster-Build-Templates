@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./OpenSWOS.sh</path>
+    <name>OpenSWOS</name>
+    <desc>Sensible World of Soccer 96/97 rebuilt in C from the original Amiga game: friendlies, leagues, cups, the career mode with transfers and management, and online multiplayer.</desc>
+    <releasedate>19961101T000000</releasedate>
+    <developer>Sensible Software / Ben Baker</developer>
+    <publisher>Renegade</publisher>
+    <genre>Sports</genre>
+    <image>./openswos/cover.png</image>
+  </game>
+</gameList>

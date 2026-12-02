@@ -1,0 +1,24 @@
+{
+ "uuid": "d47c89e0-1430-5d0e-821d-bfd825a8e6ce",
+ "id": "pitchmaps",
+ "name": "Pitch maps",
+ "version": "1.1",
+ "author": "OpenSWOS (Tile Map Editor's format: third_party/tilemapeditor)",
+ "about": "With the PC graphics, the pitch drawn from a Tile Map Editor pitch map: choose one under Pitch map (the DLC Manager's Pitch Maps, kept in your game folder's moddata/pitchmaps). Only the picture: the match is the same.",
+ "targets": [
+  "sdl"
+ ],
+ "changes": "cosmetic",
+ "default": false,
+ "settings": [
+  {
+   "key": "map",
+   "label": "Pitch map",
+   "choices_from": "pitchmaps",
+   "user_folder": "moddata/pitchmaps",
+   "choices_ext": "/",
+   "default": "off",
+   "label_file": "package.json"
+  }
+ ]
+}

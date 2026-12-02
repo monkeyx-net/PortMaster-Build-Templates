@@ -1,0 +1,19 @@
+{
+  "recipe_version": 1,
+  "name": "openswos.zip",
+  "port_json": "new_ports/openswos/openswos/openswos/port.json",
+  "source": {
+    "date_updated": "2026-12-02",
+    "port_exe": "SWOS",
+    "port_build": "make NETPLAY=1 SHADERCC=0 SWOS_SAVE_FORMAT_JSON_VERIFY=0",
+    "port_checksum": "",
+    "port_url": "https://github.com/benbaker76/OpenSWOS/archive/refs/heads/main.tar.gz",
+    "port_download": "https://github.com/benbaker76/OpenSWOS/archive/9a62370c4f871d21dfc948550a3ea192434c992f.tar.gz",
+    "port_version": "commit:9a62370"
+  },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ],
+  "controls": "controls/controls.png"
+}
