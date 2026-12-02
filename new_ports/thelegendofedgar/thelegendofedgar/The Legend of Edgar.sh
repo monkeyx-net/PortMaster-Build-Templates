@@ -18,7 +18,7 @@ source $controlfolder/control.txt
 get_controls
 
 GAMEBINARY=edgar
-GAMEDIR=/$directory/ports/edgar
+GAMEDIR=/$directory/ports/thelegendofedgar
 : > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
 
@@ -30,5 +30,6 @@ source $controlfolder/runtimes/"love_11.5"/love.txt
 $LOVE_RUN controls/controls.love controls/controls.png 30 $DISPLAY_WIDTH $DISPLAY_HEIGHT
 
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
+pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH} -nojoystick
 pm_finish

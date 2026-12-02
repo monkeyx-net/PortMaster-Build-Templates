@@ -6,9 +6,9 @@ b = z
 x = a
 y = c
 
-l1 = leftcontrol
+l1 = leftctrl
 l2 = ,
-r1 = rightcontrol
+r1 = rightctrl
 r2 = .
 
 up = up
