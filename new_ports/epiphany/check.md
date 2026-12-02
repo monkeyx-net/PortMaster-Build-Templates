@@ -1,9 +1,5 @@
 # check_port: epiphany
 
-`check_port.sh epiphany --fix --fix-license` on 2026-12-01 21:44, commit 17bc2d1.
+`check_port.sh epiphany --test` on 2026-12-02 20:22, commit 3707a6c02.
 
-**Result: ok, 0 warning(s)**
-
-## Fixed by --fix
-
-- shrink screenshot.png from 103 to 17 kB (256 colours)
+**Result: dry run, changes: none; 0 error(s) left, 0 warning(s)**

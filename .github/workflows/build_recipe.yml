@@ -310,6 +310,8 @@ jobs:
             PKGS="$PKGS inkscape lua5.4 fonts-liberation fonts-dejavu-core"
           fi
           sudo apt-get update && sudo apt-get install -y --no-install-recommends $PKGS
+          # check_port.sh runs PortMaster-New's pmcheck (latest main) when installed; its findings are warnings only
+          pipx install "git+https://github.com/PortsMaster/pmcheck" || echo "::warning::pmcheck could not be installed"
           recipes/templates/scripts/package.sh "${{ steps.parse-json.outputs.port_folder }}"
 
       - name: Commit post build changes

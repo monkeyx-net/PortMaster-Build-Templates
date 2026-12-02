@@ -129,6 +129,19 @@ for s in scripts:
         if "sdl2" in l.lower() and "SDL3SHIM" in body:
             continue
         out("E", f"{name}:{n}: never force SDL_VIDEODRIVER/SDL_AUDIODRIVER; the CFW selects the backend")
+    # pmcheck's template WARNs (sh.controlfolder, sh.control, sh.mod, sh.gamedir, sh.platform-helper);
+    # get_controls and pm_finish are checked in check_port.sh
+    for need, msg in (
+        (r"controlfolder=\"?/opt/system/Tools/PortMaster", "the standard controlfolder detection block is missing"),
+        (r"source\s+\"?\$\{?controlfolder\}?/control\.txt", "control.txt is not sourced"),
+        (r"mod_\$\{?CFW_NAME\}?\.txt", "mod_${CFW_NAME}.txt is not sourced"),
+        (r"^\s*(export\s+)?GAMEDIR=", f"GAMEDIR is not set: GAMEDIR=/$directory/ports/{port}"),
+        (r"\bpm_platform_helper\b", "pm_platform_helper is not called before the game starts: pm_platform_helper \"$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}\""),
+    ):
+        if not re.search(need, body, re.M):
+            if "control.txt is" in msg and "control.txt" in body and re.search(r"^\s*(source|\.)\s+\"?\$\{?\w+\}?\"?\s*$", body, re.M):
+                continue   # found by a search loop, sourced through a variable
+            out("W", f"{name}: {msg}")
     if not re.search(r"gptokeyb", body, re.I):
         out("E", f"{name}: no gptokeyb is started, so there is no hotkey exit: $GPTOKEYB2 \"$BINARY\" & (or $GPTOKEYB)")
     cd_gamedir = re.search(r"^\s*cd\s+\"?\$\{?GAMEDIR\}?/?\"?\s*(;|&&|\|\||$)", body, re.M)
@@ -197,7 +210,7 @@ def check_gptk(text, rel, g2):
         if g2:
             s = re.sub(r"\s[;#].*$", "", s)
         k, v = (x.strip() for x in s.split("=", 1))
-        v = re.split(r"\s+#", v, 1)[0].strip()
+        v = re.split(r"\s+#", v, maxsplit=1)[0].strip()
         if g2 and v != EMPTY and len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
             v = v[1:-1]
         if not re.fullmatch(r"\S+", k) or not v:
