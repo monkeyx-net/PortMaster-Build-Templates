@@ -180,6 +180,8 @@ RUN wget -q https://downloads.xiph.org/releases/theora/libtheora-1.1.1.tar.bz2 &
       --disable-examples --disable-encode --disable-spec --disable-oggtest --disable-vorbistest --disable-sdltest && \
     make -j$(nproc) && \
     make install && \
+    ldconfig && \
+    ldconfig -p | grep -q 'libtheoradec.so.1 ' && \
     ! readelf -d /usr/lib/aarch64-linux-gnu/libtheoradec.so.1 | grep -i cairo
 
 RUN git clone https://github.com/leethomason/tinyxml2.git && \

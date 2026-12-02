@@ -64,6 +64,7 @@ Don't touch other ports' files while working on one port.
 - Never bundle or static-link SDL2, libc/libstdc++/libpthread/librt, libGL/libEGL/mesa or GPU drivers. CFWs ship their own. `check_port.sh` takes its lists from `recipes/templates/scripts/port_rules.json` (genres, port.json attrs, arches, banned/common/CFW-provided libs); edit that file, not the script.
 - Bundle only libraries that `ldd` proves are missing on target CFWs, in `libs.<arch>/`.
 - The aarch64 build targets an old glibc on purpose (Ubuntu 20.04 container). `attr.min_glibc` must be the highest `GLIBC_x.y` the aarch64 binary and `libs.aarch64/` ask for (blank if 2.17), even below 2.31 (e.g. `pow`/`exp` need 2.29); PortMaster-New flags a blank value. `package.sh` sets it on every build (`check_port.sh <port> --fix` does the same locally).
+- A launcher that runs Love2D (`love_11.5`: settings launcher, `extract`, `controls.love`) needs `libs.aarch64/libtheoradec.so.1` (AmberELEC lacks it): list it in the aarch64 `FILES` of `build.sh`. The aarch64 builder image builds its own copy without cairo (Ubuntu's NEEDS libcairo/X11) in `/usr/lib/aarch64-linux-gnu`; `check_port.sh` errors when it is missing or the bundled copy NEEDS libcairo.
 - Zip extraction drops the exec bit, so the launcher should restore it on the binary at runtime. Commit `.sh` files as 644.
 
 ## Metadata

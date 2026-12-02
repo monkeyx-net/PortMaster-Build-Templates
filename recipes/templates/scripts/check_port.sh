@@ -503,6 +503,18 @@ for f in "$dir"/*.aarch64 "$dir"/*.x86_64; do
         && err "${f#"$dir"/} has SDL2 linked in statically: link against the system libSDL2"
 done
 
+# Love2D (love_11.5: settings launcher, extract screen, controls.love) needs libtheoradec, which
+# AmberELEC (aarch64) lacks, and Ubuntu's build NEEDS libcairo (X11/xcb), which most CFWs lack.
+# The builder image has one without cairo in /usr/lib/aarch64-linux-gnu.
+theora="$dir/libs.aarch64/libtheoradec.so.1"
+if [[ "$port_arches" == *" aarch64 "* ]] && grep -q 'love_11\.5' "$root/$launcher" 2> /dev/null; then
+    if [[ ! -e "$theora" ]]; then
+        err "$launcher runs Love2D (love_11.5) but libs.aarch64/libtheoradec.so.1 is missing (AmberELEC lacks it): add it to FILES for aarch64 in build.sh and copy it from /usr/lib/aarch64-linux-gnu"
+    elif readelf -d "$theora" 2> /dev/null | grep -qi 'libcairo'; then
+        err "libs.aarch64/libtheoradec.so.1 NEEDS libcairo (Ubuntu's build): rebuild to bundle the builder image's own copy without cairo"
+    fi
+fi
+
 # ---------------------------------------------------------------- glibc
 # min_glibc must be the highest GLIBC_x.y any aarch64 binary or bundled lib asks for (blank
 # when that is 2.17, the first aarch64 glibc): PortMaster hides the port on older devices.

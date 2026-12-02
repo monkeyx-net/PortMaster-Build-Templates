@@ -61,7 +61,9 @@ done
 cp third_party/fonts/roboto_condensed/LICENSE.txt "$DIST/licenses/LICENSE.roboto_condensed.txt"
 
 for file in "${FILES[@]}"; do
+  # The builder image's own libtheoradec (no cairo) is not in ldconfig's cache
   path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
+  [[ -n "$path" ]] || path="/usr/lib/${ARCH}-linux-gnu/${file}"
   cp -L "$path" "$DIST/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
 done
 
