@@ -790,12 +790,12 @@ done
 # ---------------------------------------------------------------- pmcheck
 # PortMaster-New's own checker, when installed (pipx install git+https://github.com/PortsMaster/pmcheck,
 # pipx upgrade pmcheck; PMCHECK=/path/to/pmcheck for another copy). Runs after the fixes above, on
-# the port folder. Advisory: its ERROR and WARN findings are all warnings here; INFO is left out.
+# the port folder. Advisory: all its findings (ERROR, WARN, INFO) are warnings here.
 pmcheck=${PMCHECK:-$(command -v pmcheck || true)}
 if [[ -z "$pmcheck" ]]; then
     note "pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)"
 elif json=$("$pmcheck" "$root" --format json --warn-only 2> /dev/null) && jq -e .findings <<< "$json" > /dev/null 2>&1; then
-    while IFS= read -r m; do warn "pmcheck $m"; done < <(jq -r '.findings[] | select(.severity != "INFO")
+    while IFS= read -r m; do warn "pmcheck $m"; done < <(jq -r '.findings[]
         | "\(.rule) (\(.severity)): "
           + (if .file then .file + (if .line then ":\(.line)" else "" end) + ": " else "" end)
           + (.message | gsub("\\s*\n\\s*"; " "))
