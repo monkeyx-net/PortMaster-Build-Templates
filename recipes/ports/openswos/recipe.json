@@ -6,9 +6,9 @@
     "date_updated": "2026-12-02",
     "port_exe": "SWOS",
     "port_build": "make NETPLAY=1 SHADERCC=0 SWOS_SAVE_FORMAT_JSON_VERIFY=0",
-    "port_checksum": "",
+    "port_checksum": "efd083c3a2d467224473f7cb7444f62ab4f53bff43c21b162029e2b99f208168",
     "port_url": "https://github.com/benbaker76/OpenSWOS/archive/refs/heads/main.tar.gz",
-    "port_download": "https://github.com/benbaker76/OpenSWOS/archive/9a62370c4f871d21dfc948550a3ea192434c992f.tar.gz",
+    "port_download": "https://github.com/benbaker76/OpenSWOS/archive/refs/heads/main.tar.gz",
     "port_version": "commit:9a62370"
   },
   "includes": [
