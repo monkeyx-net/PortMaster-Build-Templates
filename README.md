@@ -21,22 +21,22 @@ _Last checked: 2026-12-02_
 | Manic Miner | manicminer | 🔵 | 1.1.1 | 2026-03-01 | 2025-11-04 |
 | -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
-| Open Golf | opengolf | 🔴 | v0.0.4 | 2026-11-08 | 2026-11-28 |
-| -- | opensgolf | 🔴 | v0.9.13 | 2026-12-01 | -- |
+| Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
+| -- | opensgolf | 🔵 | v0.9.15 | 2026-12-02 | -- |
 | -- | openswos | 🔵 | commit:9a62370 | 2026-12-02 | -- |
-| -- | paperboat | 🔴 | 1.0.3 | 2026-11-17 | -- |
-| -- | pikifen | 🔴 | 1.1.1 | 2026-11-07 | -- |
-| -- | recwars | 🔴 | v0.1.5 | 2026-11-02 | -- |
+| -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
+| -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
+| -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
 | Shamogu | shamogu | 🔵 | v1.6.0 | 2026-09-25 | 2026-08-21 |
-| Space Invaders Part 2 | sip2 | 🔴 | commit:8ce398a | 2026-10-15 | 2026-03-17 |
-| Ship of Harkinian | soh | 🔴 | 9.3.1 | 2026-10-20 | 2026-11-30 |
-| Ship of Harkinian 2 | soh2 | 🔴 | 5.0.1 | 2026-08-26 | 2026-11-30 |
-| SpaghettiKart | spaghettikart | 🔵 | commit:ce0f935 | 2026-12-02 | 2026-11-30 |
-| Starship | starship | 🔴 | v2.0.0 | 2026-10-28 | 2026-11-30 |
-| Stunt Car Racer | stuntcarracer | 🔴 | continuous-2026-02-25 | 2026-02-25 | 2026-01-25 |
-| -- | thelegendofedgar | 🔴 | 1.38 | 2026-03-27 | -- |
+| Space Invaders Part 2 | sip2 | 🔵 | commit:8ce398a | 2026-10-15 | 2026-03-17 |
+| Ship of Harkinian | soh | 🟢 | 9.3.1 | 2026-10-20 | 2026-11-30 |
+| Ship of Harkinian 2 | soh2 | 🟢 | 5.0.1 | 2026-08-26 | 2026-11-30 |
+| SpaghettiKart | spaghettikart | 🟢 | commit:ce0f935 | 2026-11-30 | 2026-11-30 |
+| Starship | starship | 🟢 | v2.0.0 | 2026-10-28 | 2026-11-30 |
+| Stunt Car Racer | stuntcarracer | 🔵 | continuous-2026-02-25 | 2026-02-25 | 2026-01-25 |
+| -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 27 &nbsp; 🟢 OK: 10 &nbsp; 🔵 Updates: 6 &nbsp; 🔴 Errors: 11 &nbsp; 🟡 Skipped: 0_
+_Checked: 27 &nbsp; 🟢 OK: 19 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
