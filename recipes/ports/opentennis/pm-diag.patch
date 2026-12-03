@@ -1,0 +1,241 @@
+diff --git a/crates/hst-base/src/graphics.rs b/crates/hst-base/src/graphics.rs
+index d0f7c23..f46cac9 100644
+--- a/crates/hst-base/src/graphics.rs
++++ b/crates/hst-base/src/graphics.rs
+@@ -342,6 +342,7 @@ pub fn plugin<Match: Resource>(app: &mut App) {
+         // B707: a Software start that gets going
+         .add_systems(Last, crate::render_mode::confirm)
+         .add_systems(Last, limit)
++        .add_systems(Last, crate::pm_diag::assets)
+         .add_systems(Last, auto_tune.run_if(resource_exists::<Match>))
+         .add_systems(PreStartup, cpu_clusters)
+         .add_systems(PostUpdate, unclustered.before(bevy::light::SimulationLightSystems::AssignLightsToClusters))
+diff --git a/crates/hst-base/src/lib.rs b/crates/hst-base/src/lib.rs
+index c18e76a..7dc4285 100644
+--- a/crates/hst-base/src/lib.rs
++++ b/crates/hst-base/src/lib.rs
+@@ -35,6 +35,8 @@ pub mod fbdev;
+ #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+ pub mod kms;
+ pub mod graphics;
++// PortMaster diagnostic (PM_DIAG=1)
++pub mod pm_diag;
+ pub mod device;
+ pub mod handshake;
+ pub mod grades;
+diff --git a/crates/hst-base/src/pm_diag.rs b/crates/hst-base/src/pm_diag.rs
+new file mode 100644
+index 0000000..21ff152
+--- /dev/null
++++ b/crates/hst-base/src/pm_diag.rs
+@@ -0,0 +1,88 @@
++//! PortMaster diagnostic (`PM_DIAG=1`): which meshes and materials are changed (and so sent to the GPU again) every
++//! frame, by the name of the entity drawing them (or its nearest named parent); logged every 120 frames.
++
++use bevy::asset::UntypedAssetId;
++use bevy::prelude::*;
++use std::collections::HashMap;
++
++#[derive(Default)]
++pub struct Tally {
++    frames: u32,
++    ids: HashMap<(&'static str, UntypedAssetId), u32>,
++}
++
++#[allow(clippy::too_many_arguments)]
++pub fn assets(
++    mut meshes: MessageReader<AssetEvent<Mesh>>,
++    mut std: MessageReader<AssetEvent<StandardMaterial>>,
++    mut fx: MessageReader<AssetEvent<crate::effects::Fx>>,
++    mut on_top: MessageReader<AssetEvent<crate::effects::OnTop>>,
++    mut images: MessageReader<AssetEvent<Image>>,
++    q_mesh: Query<(Entity, &Mesh3d)>,
++    q_std: Query<(Entity, &MeshMaterial3d<StandardMaterial>)>,
++    q_fx: Query<(Entity, &MeshMaterial3d<crate::effects::Fx>)>,
++    q_top: Query<(Entity, &MeshMaterial3d<crate::effects::OnTop>)>,
++    names: Query<&Name>,
++    parents: Query<&ChildOf>,
++    mut t: Local<Tally>,
++) {
++    if !bevy::render::pm_diag::on() {
++        return;
++    }
++    macro_rules! take {
++        ($r:ident, $kind:literal) => {
++            for e in $r.read() {
++                if let AssetEvent::Modified { id } = e {
++                    *t.ids.entry(($kind, (*id).into())).or_default() += 1;
++                }
++            }
++        };
++    }
++    take!(meshes, "mesh");
++    take!(std, "std material");
++    take!(fx, "fx material");
++    take!(on_top, "on-top material");
++    take!(images, "image");
++    t.frames += 1;
++    if t.frames < 120 {
++        return;
++    }
++    let n = std::mem::take(&mut t.frames) as f32;
++    let name = |mut e: Entity| {
++        for _ in 0..10 {
++            if let Ok(n) = names.get(e) {
++                return n.as_str().to_string();
++            }
++            match parents.get(e) {
++                Ok(p) => e = p.parent(),
++                Err(_) => break,
++            }
++        }
++        format!("{e} (no name)")
++    };
++    let users = |kind: &str, id: UntypedAssetId| -> Vec<Entity> {
++        match kind {
++            "mesh" => q_mesh.iter().filter(|(_, h)| UntypedAssetId::from(h.id()) == id).map(|x| x.0).collect(),
++            "std material" => q_std.iter().filter(|(_, h)| UntypedAssetId::from(h.id()) == id).map(|x| x.0).collect(),
++            "fx material" => q_fx.iter().filter(|(_, h)| UntypedAssetId::from(h.id()) == id).map(|x| x.0).collect(),
++            "on-top material" => q_top.iter().filter(|(_, h)| UntypedAssetId::from(h.id()) == id).map(|x| x.0).collect(),
++            _ => Vec::new(),
++        }
++    };
++    let mut per_kind: HashMap<&str, u32> = HashMap::new();
++    for ((k, _), c) in &t.ids {
++        *per_kind.entry(k).or_default() += c;
++    }
++    let mut top: Vec<_> = t.ids.drain().collect();
++    top.sort_by(|a, b| b.1.cmp(&a.1));
++    let mut lines: Vec<String> = per_kind.iter().map(|(k, c)| format!("  total {k}: {:.2}/frame", *c as f32 / n)).collect();
++    for ((kind, id), c) in top.into_iter().take(25) {
++        let who = users(kind, id);
++        let mut names: Vec<String> = who.iter().take(3).map(|&e| name(e)).collect();
++        if who.len() > 3 {
++            names.push(format!("+{} more", who.len() - 3));
++        }
++        lines.push(format!("  {:5.2}/frame {kind} {id:?} used by {} entities: {}", c as f32 / n, who.len(), names.join(", ")));
++    }
++    info!("pm_diag assets changed (per frame, {n} frames):\n{}", lines.join("\n"));
++}
+diff --git a/third_party/bevy_render/src/lib.rs b/third_party/bevy_render/src/lib.rs
+index 299b7dc..735f194 100644
+--- a/third_party/bevy_render/src/lib.rs
++++ b/third_party/bevy_render/src/lib.rs
+@@ -37,6 +37,8 @@ extern crate core;
+ extern crate self as bevy_render;
+ 
+ pub mod batching;
++// PortMaster diagnostic (PM_DIAG=1)
++pub mod pm_diag;
+ pub mod camera;
+ pub mod combined_bind_group;
+ pub mod diagnostic;
+@@ -470,6 +472,7 @@ impl Plugin for RenderPlugin {
+                         .chain()
+                         .in_set(RenderSystems::Render),
+                     reset_render_asset_bytes_per_frame.in_set(RenderSystems::Cleanup),
++                    pm_diag::dump.in_set(RenderSystems::Cleanup),
+                 ),
+             );
+         }
+diff --git a/third_party/bevy_render/src/pm_diag.rs b/third_party/bevy_render/src/pm_diag.rs
+new file mode 100644
+index 0000000..224ca39
+--- /dev/null
++++ b/third_party/bevy_render/src/pm_diag.rs
+@@ -0,0 +1,44 @@
++//! PortMaster diagnostic (`PM_DIAG=1`): bind groups, buffers and textures created and render assets extracted, by
++//! label or type, averaged per frame and logged every 120 frames. Off: one cached env check per call.
++
++use std::collections::HashMap;
++use std::sync::{Mutex, OnceLock};
++
++pub fn on() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| std::env::var_os("PM_DIAG").is_some())
++}
++
++static COUNTS: Mutex<Option<HashMap<String, (u64, u64)>>> = Mutex::new(None);
++
++/// One `kind` thing named `label`, `bytes` big.
++pub fn count(kind: &str, label: Option<&str>, bytes: u64) {
++    if !on() {
++        return;
++    }
++    let mut c = COUNTS.lock().unwrap();
++    let e = c.get_or_insert_with(HashMap::new).entry(format!("{kind}: {}", label.unwrap_or("(no label)"))).or_default();
++    e.0 += 1;
++    e.1 += bytes;
++}
++
++/// Render world, Cleanup: the tally every 120 frames.
++pub fn dump(mut frames: bevy_ecs::system::Local<u32>) {
++    if !on() {
++        return;
++    }
++    *frames += 1;
++    if *frames < 120 {
++        return;
++    }
++    let n = core::mem::replace(&mut *frames, 0) as f64;
++    let Some(map) = COUNTS.lock().unwrap().take() else { return };
++    let mut v: Vec<_> = map.into_iter().collect();
++    v.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
++    let lines: Vec<String> = v
++        .iter()
++        .take(30)
++        .map(|(k, (c, b))| format!("  {:6.2}/frame  {:8.1} kB/frame  {k}", *c as f64 / n, *b as f64 / n / 1024.0))
++        .collect();
++    tracing::info!("pm_diag render (per frame, {n} frames):\n{}", lines.join("\n"));
++}
+diff --git a/third_party/bevy_render/src/render_asset.rs b/third_party/bevy_render/src/render_asset.rs
+index 17628cb..f5c257e 100644
+--- a/third_party/bevy_render/src/render_asset.rs
++++ b/third_party/bevy_render/src/render_asset.rs
+@@ -325,6 +325,7 @@ pub(crate) fn extract_render_asset<A: RenderAsset>(
+                         needs_extracting.insert(*id);
+                     }
+                     AssetEvent::Modified { id } => {
++                        crate::pm_diag::count("asset modified", Some(core::any::type_name::<A>()), 0);
+                         needs_extracting.insert(*id);
+                         extracted_assets.modified.insert(*id);
+                     }
+diff --git a/third_party/bevy_render/src/renderer/render_device.rs b/third_party/bevy_render/src/renderer/render_device.rs
+index 614b9b3..eadddbf 100644
+--- a/third_party/bevy_render/src/renderer/render_device.rs
++++ b/third_party/bevy_render/src/renderer/render_device.rs
+@@ -157,8 +157,10 @@ impl RenderDevice {
+         layout: &'a BindGroupLayout,
+         entries: &'a [BindGroupEntry<'a>],
+     ) -> BindGroup {
++        let label = label.into();
++        crate::pm_diag::count("bind group", label, 0);
+         let wgpu_bind_group = self.device.create_bind_group(&BindGroupDescriptor {
+-            label: label.into(),
++            label,
+             layout,
+             entries,
+         });
+@@ -216,12 +218,14 @@ impl RenderDevice {
+ 
+     /// Creates a [`Buffer`].
+     pub fn create_buffer(&self, desc: &wgpu::BufferDescriptor) -> Buffer {
++        crate::pm_diag::count("buffer", desc.label, desc.size);
+         let wgpu_buffer = self.device.create_buffer(desc);
+         Buffer::from(wgpu_buffer)
+     }
+ 
+     /// Creates a [`Buffer`] and initializes it with the specified data.
+     pub fn create_buffer_with_data(&self, desc: &wgpu::util::BufferInitDescriptor) -> Buffer {
++        crate::pm_diag::count("buffer", desc.label, desc.contents.len() as u64);
+         let wgpu_buffer = self.device.create_buffer_init(desc);
+         Buffer::from(wgpu_buffer)
+     }
+@@ -247,6 +251,7 @@ impl RenderDevice {
+     ///
+     /// `desc` specifies the general format of the texture.
+     pub fn create_texture(&self, desc: &wgpu::TextureDescriptor) -> Texture {
++        crate::pm_diag::count("texture", desc.label, 0);
+         let wgpu_texture = self.device.create_texture(desc);
+         Texture::from(wgpu_texture)
+     }

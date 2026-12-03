@@ -40,6 +40,8 @@ patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
 patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
 # The audio period comes from AUDIO_FRAMES (the launcher's); upstream's fixed 512 frames kill ALSA on AmberELEC.
 patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
+# TEMPORARY (RK3326 profiling): PM_DIAG=1 logs what is rebuilt/re-uploaded each frame; does nothing unset.
+patch -p1 --forward < "${RECIPE_DIR}/pm-diag.patch"
 
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
 # optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.
