@@ -4,7 +4,7 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-02_
+_Last checked: 2026-12-03_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
@@ -22,8 +22,9 @@ _Last checked: 2026-12-02_
 | -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
 | Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
-| -- | opensgolf | 🔵 | v0.9.15 | 2026-12-02 | -- |
-| -- | openswos | 🔵 | commit:9a62370 | 2026-12-02 | -- |
+| -- | opensgolf | 🟢 | v0.9.15 | 2026-12-02 | -- |
+| -- | openswos | 🟢 | commit:9a62370 | 2026-12-02 | -- |
+| -- | opentennis | 🔵 | v1.10.0 | 2026-12-03 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
 | -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
@@ -36,7 +37,7 @@ _Last checked: 2026-12-02_
 | Stunt Car Racer | stuntcarracer | 🔵 | continuous-2026-02-25 | 2026-02-25 | 2026-01-25 |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 27 &nbsp; 🟢 OK: 19 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 28 &nbsp; 🟢 OK: 21 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
