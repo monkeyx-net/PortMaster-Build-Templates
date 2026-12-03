@@ -1,14 +1,13 @@
 # check_port: opentennis
 
-`check_port.sh opentennis --test` on 2026-12-03 05:04, commit cacbe4c.
+`check_port.sh opentennis --fix --fix-license` on 2026-12-03 06:11, commit 17334ee.
 
-**Result: dry run, changes: none; 0 error(s) left, 1 warning(s)**
+**Result: ok, 1 warning(s)**
 
 ## Warnings
 
-- no aarch64 binaries in new_ports/opentennis/opentennis/opentennis (not built yet?)
+- pmcheck readme.missing-file (WARN): opentennis/README.md: The README refers to sdl2-pads.patch, which the package does not contain; nobody can repeat the build without it. Fix: Ship it (patches go in opentennis/patches/) or link where to get it.
 
-## Notes
+## Fixed by --fix
 
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)
+- set attr.min_glibc from "" to "2.30" (opentennis.aarch64 needs GLIBC_2.30)
