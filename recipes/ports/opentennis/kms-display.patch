@@ -1,0 +1,645 @@
+diff --git a/crates/hst-base/src/fbdev.rs b/crates/hst-base/src/fbdev.rs
+index a537e39..08647d2 100644
+--- a/crates/hst-base/src/fbdev.rs
++++ b/crates/hst-base/src/fbdev.rs
+@@ -26,7 +26,8 @@ pub fn wanted() -> bool {
+         _ => {}
+     }
+     let set = |v: &str| std::env::var_os(v).is_some_and(|v| !v.is_empty());
+-    !set("WAYLAND_DISPLAY") && !set("WAYLAND_SOCKET") && !set("DISPLAY") && std::path::Path::new(FB).exists()
++    // PortMaster build: or a KMS card (`kms.rs`)
++    !set("WAYLAND_DISPLAY") && !set("WAYLAND_SOCKET") && !set("DISPLAY") && (std::path::Path::new(FB).exists() || std::path::Path::new("/dev/dri/card0").exists())
+ }
+ 
+ /// The Mali fbdev EGL's native window: the surface's size.
+@@ -75,8 +76,16 @@ fn fb_size() -> Option<(u32, u32)> {
+ 
+ /// Stands in for winit: sizes the primary window to the framebuffer, gives the renderer its handles, runs the loop.
+ pub fn plugin(app: &mut App) {
+-    let size = fb_size();
+-    info!("no display server: drawing to {FB} ({size:?})");
++    // PortMaster build: KMS (GBM and page flips) where there is a DRM card with a screen, else the framebuffer
++    let kms = crate::kms::open();
++    let size = match kms {
++        Some(k) => Some(k.size()),
++        None => {
++            let size = fb_size();
++            info!("no display server: drawing to {FB} ({size:?})");
++            size
++        }
++    };
+     let world = app.world_mut();
+     let mut primary = world.query_filtered::<(Entity, &mut Window, &RawHandleWrapperHolder), With<PrimaryWindow>>();
+     let Ok((entity, mut window, holder)) = primary.single_mut(world) else {
+@@ -85,14 +94,19 @@ pub fn plugin(app: &mut App) {
+     };
+     // `HST_WINDOW` (main.rs) sets the size by hand; otherwise the framebuffer's
+     let (w, h) = match size {
+-        Some(s) if std::env::var_os("HST_WINDOW").is_none() => s,
++        Some(s) if kms.is_some() || std::env::var_os("HST_WINDOW").is_none() => s,
+         _ => (window.physical_width(), window.physical_height()),
+     };
+     window.resolution.set_physical_resolution(w, h);
+     window.resolution.set_scale_factor(1.0);
+     window.focused = true;
+-    let native = FbWindow(Box::new(NativeWindow { width: w.min(u16::MAX as u32) as u16, height: h.min(u16::MAX as u32) as u16 }));
+-    let handles = RawHandleWrapper::new(&WindowWrapper::new(native)).expect("fbdev window handles");
++    let handles = match kms {
++        Some(k) => RawHandleWrapper::new(&WindowWrapper::new(crate::kms::KmsWindow::new(k))).expect("kms window handles"),
++        None => {
++            let native = FbWindow(Box::new(NativeWindow { width: w.min(u16::MAX as u32) as u16, height: h.min(u16::MAX as u32) as u16 }));
++            RawHandleWrapper::new(&WindowWrapper::new(native)).expect("fbdev window handles")
++        }
++    };
+     // the renderer's thread waits on the holder for the display (third_party/bevy_render `settings.rs`, M154)
+     *holder.0.lock().unwrap() = Some(handles.clone());
+     world.entity_mut(entity).insert(handles);
+diff --git a/crates/hst-base/src/kms.rs b/crates/hst-base/src/kms.rs
+new file mode 100644
+index 0000000..301b5a0
+--- /dev/null
++++ b/crates/hst-base/src/kms.rs
+@@ -0,0 +1,441 @@
++//! PortMaster build: handhelds with no display server whose screen is driven through KMS/DRM (ArkOS/dArkOS, AmberELEC,
++//! ROCKNIX without Sway; RK3326, RK3566, ...). Their GPU drivers (Mali's GBM blob, Mesa) can't draw to a `/dev/fb0`
++//! window as `fbdev.rs` does: EGL draws into a GBM surface instead, and after each swap (wgpu-hal's `AFTER_SWAP` hook)
++//! the new front buffer goes on the screen with a DRM page flip, waited for (vsync). libdrm and libgbm are loaded at
++//! run time, so systems without them (muOS's fbdev) start as before. `HST_KMS=0` keeps the framebuffer path.
++
++use std::collections::HashMap;
++use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
++use std::ptr::NonNull;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::{Mutex, OnceLock};
++
++use bevy::prelude::*;
++use wgpu::rwh;
++
++const DRM_MODE_CONNECTED: c_int = 1;
++const DRM_MODE_TYPE_PREFERRED: u32 = 1 << 3;
++const DRM_MODE_PAGE_FLIP_EVENT: u32 = 0x01;
++const GBM_BO_USE_SCANOUT: u32 = 1 << 0;
++const GBM_BO_USE_RENDERING: u32 = 1 << 2;
++/// DRM fourcc 'XR24'
++const GBM_FORMAT_XRGB8888: u32 = 0x3432_5258;
++
++#[repr(C)]
++#[derive(Clone, Copy)]
++struct ModeInfo {
++    clock: u32,
++    hdisplay: u16,
++    hsync_start: u16,
++    hsync_end: u16,
++    htotal: u16,
++    hskew: u16,
++    vdisplay: u16,
++    vsync_start: u16,
++    vsync_end: u16,
++    vtotal: u16,
++    vscan: u16,
++    vrefresh: u32,
++    flags: u32,
++    kind: u32,
++    name: [c_char; 32],
++}
++
++#[repr(C)]
++struct Resources {
++    count_fbs: c_int,
++    fbs: *mut u32,
++    count_crtcs: c_int,
++    crtcs: *mut u32,
++    count_connectors: c_int,
++    connectors: *mut u32,
++    count_encoders: c_int,
++    encoders: *mut u32,
++    min_width: u32,
++    max_width: u32,
++    min_height: u32,
++    max_height: u32,
++}
++
++#[repr(C)]
++struct Connector {
++    connector_id: u32,
++    encoder_id: u32,
++    connector_type: u32,
++    connector_type_id: u32,
++    connection: c_int,
++    mm_width: u32,
++    mm_height: u32,
++    subpixel: c_int,
++    count_modes: c_int,
++    modes: *mut ModeInfo,
++    count_props: c_int,
++    props: *mut u32,
++    prop_values: *mut u64,
++    count_encoders: c_int,
++    encoders: *mut u32,
++}
++
++#[repr(C)]
++struct Encoder {
++    encoder_id: u32,
++    encoder_type: u32,
++    crtc_id: u32,
++    possible_crtcs: u32,
++    possible_clones: u32,
++}
++
++type FlipHandler = extern "C" fn(c_int, c_uint, c_uint, c_uint, *mut c_void);
++
++/// drmEventContext, version 2
++#[repr(C)]
++struct EventContext {
++    version: c_int,
++    vblank_handler: Option<FlipHandler>,
++    page_flip_handler: Option<FlipHandler>,
++}
++
++/// The libdrm and libgbm calls used here.
++struct Api {
++    get_resources: unsafe extern "C" fn(c_int) -> *mut Resources,
++    free_resources: unsafe extern "C" fn(*mut Resources),
++    get_connector: unsafe extern "C" fn(c_int, u32) -> *mut Connector,
++    free_connector: unsafe extern "C" fn(*mut Connector),
++    get_encoder: unsafe extern "C" fn(c_int, u32) -> *mut Encoder,
++    free_encoder: unsafe extern "C" fn(*mut Encoder),
++    add_fb2: unsafe extern "C" fn(c_int, u32, u32, u32, *const u32, *const u32, *const u32, *mut u32, u32) -> c_int,
++    set_crtc: unsafe extern "C" fn(c_int, u32, u32, u32, u32, *mut u32, c_int, *mut ModeInfo) -> c_int,
++    page_flip: unsafe extern "C" fn(c_int, u32, u32, u32, *mut c_void) -> c_int,
++    handle_event: unsafe extern "C" fn(c_int, *mut EventContext) -> c_int,
++    gbm_create_device: unsafe extern "C" fn(c_int) -> *mut c_void,
++    gbm_surface_create: unsafe extern "C" fn(*mut c_void, u32, u32, u32, u32) -> *mut c_void,
++    gbm_lock_front_buffer: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
++    gbm_release_buffer: unsafe extern "C" fn(*mut c_void, *mut c_void),
++    /// returns `union gbm_bo_handle` (8 bytes, in a register); the low 32 bits are the GEM handle
++    gbm_bo_get_handle: unsafe extern "C" fn(*mut c_void) -> u64,
++    gbm_bo_get_stride: unsafe extern "C" fn(*mut c_void) -> u32,
++    gbm_bo_get_format: unsafe extern "C" fn(*mut c_void) -> u32,
++    gbm_bo_get_width: unsafe extern "C" fn(*mut c_void) -> u32,
++    gbm_bo_get_height: unsafe extern "C" fn(*mut c_void) -> u32,
++}
++
++/// dlopen the first of `names` that loads.
++fn dlopen(names: &[&CStr]) -> Option<*mut c_void> {
++    // SAFETY: NUL-terminated names; the libraries stay loaded for the process
++    names.iter().map(|n| unsafe { libc::dlopen(n.as_ptr(), libc::RTLD_NOW | libc::RTLD_GLOBAL) }).find(|l| !l.is_null())
++}
++
++impl Api {
++    fn load() -> Option<Api> {
++        let drm = dlopen(&[c"libdrm.so.2", c"libdrm.so"])?;
++        let gbm = dlopen(&[c"libgbm.so.1", c"libgbm.so"])?;
++        macro_rules! sym {
++            ($lib:expr, $name:literal) => {{
++                // SAFETY: the symbol has the C signature of the field it goes in (libdrm's/libgbm's headers)
++                let p = unsafe { libc::dlsym($lib, concat!($name, "\0").as_ptr().cast()) };
++                if p.is_null() {
++                    warn!("kms: no {} in libdrm/libgbm", $name);
++                    return None;
++                }
++                unsafe { std::mem::transmute_copy::<*mut c_void, _>(&p) }
++            }};
++        }
++        Some(Api {
++            get_resources: sym!(drm, "drmModeGetResources"),
++            free_resources: sym!(drm, "drmModeFreeResources"),
++            get_connector: sym!(drm, "drmModeGetConnector"),
++            free_connector: sym!(drm, "drmModeFreeConnector"),
++            get_encoder: sym!(drm, "drmModeGetEncoder"),
++            free_encoder: sym!(drm, "drmModeFreeEncoder"),
++            add_fb2: sym!(drm, "drmModeAddFB2"),
++            set_crtc: sym!(drm, "drmModeSetCrtc"),
++            page_flip: sym!(drm, "drmModePageFlip"),
++            handle_event: sym!(drm, "drmHandleEvent"),
++            gbm_create_device: sym!(gbm, "gbm_create_device"),
++            gbm_surface_create: sym!(gbm, "gbm_surface_create"),
++            gbm_lock_front_buffer: sym!(gbm, "gbm_surface_lock_front_buffer"),
++            gbm_release_buffer: sym!(gbm, "gbm_surface_release_buffer"),
++            gbm_bo_get_handle: sym!(gbm, "gbm_bo_get_handle"),
++            gbm_bo_get_stride: sym!(gbm, "gbm_bo_get_stride"),
++            gbm_bo_get_format: sym!(gbm, "gbm_bo_get_format"),
++            gbm_bo_get_width: sym!(gbm, "gbm_bo_get_width"),
++            gbm_bo_get_height: sym!(gbm, "gbm_bo_get_height"),
++        })
++    }
++}
++
++/// What is on the screen and the framebuffers made for GBM's buffers.
++struct Scan {
++    /// The GBM surface (made by [`make_surface`] once EGL's format is known).
++    surface: *mut c_void,
++    /// The buffer on the screen, released once the next one is.
++    current: *mut c_void,
++    /// The CRTC has been set up (the first frame).
++    shown: bool,
++    /// DRM framebuffer ids by GBM buffer.
++    fbs: HashMap<usize, u32>,
++    warned: bool,
++}
++
++/// The display: a DRM card with a connected screen, its mode and CRTC, and the GBM device on it.
++pub struct Kms {
++    api: Api,
++    fd: c_int,
++    device: *mut c_void,
++    connector: u32,
++    crtc: u32,
++    mode: ModeInfo,
++    scan: Mutex<Scan>,
++}
++
++// SAFETY: the pointers are libgbm's objects, only used under `scan`'s lock or read-only
++unsafe impl Send for Kms {}
++unsafe impl Sync for Kms {}
++
++static KMS: OnceLock<Kms> = OnceLock::new();
++
++impl Kms {
++    /// The screen's size.
++    pub fn size(&self) -> (u32, u32) {
++        (self.mode.hdisplay as u32, self.mode.vdisplay as u32)
++    }
++}
++
++/// Finds a DRM card with a connected screen and opens the GBM device on it; `None` without libdrm/libgbm, a KMS
++/// card or a screen (the framebuffer path then runs as before).
++pub fn open() -> Option<&'static Kms> {
++    if std::env::var("HST_KMS").is_ok_and(|v| v == "0") {
++        return None;
++    }
++    if let Some(k) = KMS.get() {
++        return Some(k);
++    }
++    (0..4).find_map(|n| {
++        let path = format!("/dev/dri/card{n}");
++        if !std::path::Path::new(&path).exists() {
++            return None;
++        }
++        let api = Api::load()?;
++        let cpath = std::ffi::CString::new(path.clone()).ok()?;
++        // SAFETY: a NUL-terminated path; the fd stays open for the process
++        let fd = unsafe { libc::open(cpath.as_ptr(), libc::O_RDWR | libc::O_CLOEXEC) };
++        if fd < 0 {
++            warn!("kms: can't open {path}: {}", std::io::Error::last_os_error());
++            return None;
++        }
++        let found = unsafe { screen(&api, fd) };
++        let Some((connector, crtc, mode)) = found else {
++            unsafe { libc::close(fd) };
++            return None;
++        };
++        // SAFETY: an open DRM fd
++        let device = unsafe { (api.gbm_create_device)(fd) };
++        if device.is_null() {
++            warn!("kms: gbm_create_device failed on {path}");
++            unsafe { libc::close(fd) };
++            return None;
++        }
++        // SAFETY: libdrm's NUL-terminated mode name
++        let name = unsafe { CStr::from_ptr(mode.name.as_ptr()) }.to_string_lossy();
++        info!("no display server: drawing through KMS on {path} (connector {connector}, CRTC {crtc}, mode {name} @ {} Hz)", mode.vrefresh);
++        let scan = Mutex::new(Scan { surface: std::ptr::null_mut(), current: std::ptr::null_mut(), shown: false, fbs: HashMap::new(), warned: false });
++        let _ = KMS.set(Kms { api, fd, device, connector, crtc, mode, scan });
++        let _ = wgpu::hal::gles::GBM_SURFACE.set(make_surface);
++        let _ = wgpu::hal::gles::AFTER_SWAP.set(flip);
++        KMS.get()
++    })
++}
++
++/// The first connected connector with a mode, its preferred mode and a CRTC that can drive it.
++///
++/// # Safety
++/// `fd` is an open DRM device.
++unsafe fn screen(api: &Api, fd: c_int) -> Option<(u32, u32, ModeInfo)> {
++    unsafe {
++        let res = (api.get_resources)(fd);
++        if res.is_null() {
++            return None; // a render-only node (the GPU's, not the display's)
++        }
++        let r = &*res;
++        let ids = |p: *mut u32, n: c_int| if p.is_null() || n <= 0 { &[][..] } else { std::slice::from_raw_parts(p, n as usize) };
++        let mut found = None;
++        for &id in ids(r.connectors, r.count_connectors) {
++            let c = (api.get_connector)(fd, id);
++            if c.is_null() {
++                continue;
++            }
++            let conn = &*c;
++            if conn.connection == DRM_MODE_CONNECTED && conn.count_modes > 0 && !conn.modes.is_null() {
++                let modes = std::slice::from_raw_parts(conn.modes, conn.count_modes as usize);
++                let mode = *modes.iter().find(|m| m.kind & DRM_MODE_TYPE_PREFERRED != 0).unwrap_or(&modes[0]);
++                // the encoder's current CRTC, else the first CRTC one of its encoders can drive
++                let mut crtc = 0;
++                if conn.encoder_id != 0 {
++                    let e = (api.get_encoder)(fd, conn.encoder_id);
++                    if !e.is_null() {
++                        crtc = (*e).crtc_id;
++                        (api.free_encoder)(e);
++                    }
++                }
++                if crtc == 0 {
++                    for &eid in ids(conn.encoders, conn.count_encoders) {
++                        let e = (api.get_encoder)(fd, eid);
++                        if e.is_null() {
++                            continue;
++                        }
++                        let possible = (*e).possible_crtcs;
++                        (api.free_encoder)(e);
++                        if let Some((_, &c)) = ids(r.crtcs, r.count_crtcs).iter().enumerate().find(|(i, _)| possible & (1 << i) != 0) {
++                            crtc = c;
++                            break;
++                        }
++                    }
++                }
++                if crtc != 0 {
++                    found = Some((conn.connector_id, crtc, mode));
++                }
++            }
++            (api.free_connector)(c);
++            if found.is_some() {
++                break;
++            }
++        }
++        (api.free_resources)(res);
++        found
++    }
++}
++
++/// The primary window's handles: the GBM device (EGL's display); the window's pointer is replaced by the surface
++/// [`make_surface`] makes once wgpu knows EGL's format.
++pub struct KmsWindow(usize);
++
++impl KmsWindow {
++    pub fn new(kms: &Kms) -> Self {
++        KmsWindow(kms.device as usize)
++    }
++}
++
++impl rwh::HasWindowHandle for KmsWindow {
++    fn window_handle(&self) -> Result<rwh::WindowHandle<'_>, rwh::HandleError> {
++        let device = NonNull::new(self.0 as *mut c_void).ok_or(rwh::HandleError::Unavailable)?;
++        // SAFETY: the GBM device lives for the process
++        Ok(unsafe { rwh::WindowHandle::borrow_raw(rwh::RawWindowHandle::Gbm(rwh::GbmWindowHandle::new(device))) })
++    }
++}
++
++impl rwh::HasDisplayHandle for KmsWindow {
++    fn display_handle(&self) -> Result<rwh::DisplayHandle<'_>, rwh::HandleError> {
++        let device = NonNull::new(self.0 as *mut c_void).ok_or(rwh::HandleError::Unavailable)?;
++        // SAFETY: the GBM device lives for the process
++        Ok(unsafe { rwh::DisplayHandle::borrow_raw(rwh::RawDisplayHandle::Gbm(rwh::GbmDisplayHandle::new(device))) })
++    }
++}
++
++/// wgpu-hal's `GBM_SURFACE`: the screen-sized GBM surface in EGL's format (`format`, a DRM fourcc; 0: XRGB8888).
++fn make_surface(format: u32) -> *mut c_void {
++    let Some(k) = KMS.get() else { return std::ptr::null_mut() };
++    let mut scan = k.scan.lock().unwrap();
++    if !scan.surface.is_null() {
++        return scan.surface;
++    }
++    let (w, h) = k.size();
++    let flags = GBM_BO_USE_SCANOUT | GBM_BO_USE_RENDERING;
++    for format in [format, GBM_FORMAT_XRGB8888] {
++        if format == 0 {
++            continue;
++        }
++        // SAFETY: the GBM device is open
++        let surface = unsafe { (k.api.gbm_surface_create)(k.device, w, h, format, flags) };
++        if !surface.is_null() {
++            info!("kms: GBM surface {w}x{h}, format {}", fourcc(format));
++            scan.surface = surface;
++            return surface;
++        }
++        warn!("kms: gbm_surface_create {w}x{h} {} failed", fourcc(format));
++    }
++    std::ptr::null_mut()
++}
++
++fn fourcc(f: u32) -> String {
++    f.to_le_bytes().iter().map(|&b| if b.is_ascii_graphic() { b as char } else { '?' }).collect()
++}
++
++/// The last page flip that landed: each flip's number travels as its event's user data (a number, not a pointer, so
++/// a flip given up on can land later without writing anywhere).
++static FLIPPED: AtomicUsize = AtomicUsize::new(0);
++static FLIPS: AtomicUsize = AtomicUsize::new(0);
++
++extern "C" fn flipped(_fd: c_int, _seq: c_uint, _sec: c_uint, _usec: c_uint, n: *mut c_void) {
++    FLIPPED.store(n as usize, Ordering::Release);
++}
++
++/// wgpu-hal's `AFTER_SWAP`: puts the GBM surface's new front buffer on the screen (the first one with a mode set, then
++/// page flips, each waited for) and gives the one it replaces back to GBM.
++fn flip() {
++    let Some(k) = KMS.get() else { return };
++    let mut scan = k.scan.lock().unwrap();
++    if scan.surface.is_null() {
++        return;
++    }
++    let api = &k.api;
++    // SAFETY: the surface is GBM's, just swapped; the buffer is locked until released below on the next frame
++    unsafe {
++        let bo = (api.gbm_lock_front_buffer)(scan.surface);
++        if bo.is_null() {
++            if !scan.warned {
++                warn!("kms: no front buffer after the swap");
++                scan.warned = true;
++            }
++            return;
++        }
++        let fb = match scan.fbs.get(&(bo as usize)) {
++            Some(&fb) => fb,
++            None => {
++                let handles = [(api.gbm_bo_get_handle)(bo) as u32, 0, 0, 0];
++                let pitches = [(api.gbm_bo_get_stride)(bo), 0, 0, 0];
++                let offsets = [0u32; 4];
++                let (w, h, format) = ((api.gbm_bo_get_width)(bo), (api.gbm_bo_get_height)(bo), (api.gbm_bo_get_format)(bo));
++                let mut fb = 0;
++                if (api.add_fb2)(k.fd, w, h, format, handles.as_ptr(), pitches.as_ptr(), offsets.as_ptr(), &mut fb, 0) != 0 {
++                    warn!("kms: drmModeAddFB2 {w}x{h} {} failed: {}", fourcc(format), std::io::Error::last_os_error());
++                    (api.gbm_release_buffer)(scan.surface, bo);
++                    return;
++                }
++                scan.fbs.insert(bo as usize, fb);
++                fb
++            }
++        };
++        let mut connector = k.connector;
++        let mut mode = k.mode;
++        let set = |connector: &mut u32, mode: &mut ModeInfo| (api.set_crtc)(k.fd, k.crtc, fb, 0, 0, connector, 1, mode);
++        let n = FLIPS.fetch_add(1, Ordering::Relaxed) + 1;
++        if !scan.shown {
++            let r = set(&mut connector, &mut mode);
++            if r != 0 {
++                warn!("kms: drmModeSetCrtc failed: {} (another program holds the display?)", std::io::Error::last_os_error());
++            }
++            scan.shown = r == 0;
++        } else if (api.page_flip)(k.fd, k.crtc, fb, DRM_MODE_PAGE_FLIP_EVENT, n as *mut c_void) == 0 {
++            let mut ctx = EventContext { version: 2, vblank_handler: None, page_flip_handler: Some(flipped) };
++            let mut pfd = libc::pollfd { fd: k.fd, events: libc::POLLIN, revents: 0 };
++            // a flip lands at the next vblank; give up waiting after ~100 ms (the next flip then sets the CRTC)
++            for _ in 0..10 {
++                if libc::poll(&mut pfd, 1, 10) > 0 {
++                    (api.handle_event)(k.fd, &mut ctx);
++                }
++                if FLIPPED.load(Ordering::Acquire) == n {
++                    break;
++                }
++            }
++            if FLIPPED.load(Ordering::Acquire) != n {
++                scan.shown = false;
++            }
++        } else {
++            set(&mut connector, &mut mode);
++        }
++        if !scan.current.is_null() {
++            (api.gbm_release_buffer)(scan.surface, scan.current);
++        }
++        scan.current = bo;
++    }
++}
+diff --git a/crates/hst-base/src/lib.rs b/crates/hst-base/src/lib.rs
+index 73cbb9d..c18e76a 100644
+--- a/crates/hst-base/src/lib.rs
++++ b/crates/hst-base/src/lib.rs
+@@ -31,6 +31,9 @@ pub mod effects;
+ // M155: muOS/Knulli handhelds with no display server: the framebuffer instead of winit
+ #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+ pub mod fbdev;
++// PortMaster build: KMS/DRM handhelds with no display server (ArkOS, AmberELEC, ...): GBM and page flips (`fbdev.rs` picks it)
++#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
++pub mod kms;
+ pub mod graphics;
+ pub mod device;
+ pub mod handshake;
+diff --git a/crates/hst/src/main.rs b/crates/hst/src/main.rs
+index 7487ba3..52e29ba 100644
+--- a/crates/hst/src/main.rs
++++ b/crates/hst/src/main.rs
+@@ -307,7 +307,7 @@ pub fn run() -> Result<(), wasm_bindgen::JsValue> {
+ /// `docs/DEVELOPING.md`'s texture reload, and M155's `HST_FBDEV` (framebuffer or winit on ARM Linux, `fbdev.rs`).
+ #[cfg(not(target_arch = "wasm32"))]
+ fn dev_env() {
+-    const KEEP: [&str; 4] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV"];
++    const KEEP: [&str; 5] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_KMS"];
+     if !cfg!(feature = "ship") {
+         return;
+     }
+diff --git a/third_party/wgpu-hal/src/gles/egl.rs b/third_party/wgpu-hal/src/gles/egl.rs
+index 2d0834c..0265965 100644
+--- a/third_party/wgpu-hal/src/gles/egl.rs
++++ b/third_party/wgpu-hal/src/gles/egl.rs
+@@ -20,6 +20,13 @@ const EGL_PLATFORM_ANGLE_ANGLE: u32 = 0x3202;
+ const EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE: u32 = 0x348F;
+ const EGL_PLATFORM_ANGLE_DEBUG_LAYERS_ENABLED: u32 = 0x3451;
+ const EGL_PLATFORM_SURFACELESS_MESA: u32 = 0x31DD;
++const EGL_PLATFORM_GBM_KHR: u32 = 0x31D7;
++
++/// HST (PortMaster KMS): makes the GBM surface for the game's KMS window (crates/hst-base/src/kms.rs) in the format
++/// (DRM fourcc) of the EGL config's NATIVE_VISUAL_ID (0: none given). Set by the game; unset, the handle's pointer is used.
++pub static GBM_SURFACE: std::sync::OnceLock<fn(u32) -> *mut ffi::c_void> = std::sync::OnceLock::new();
++/// HST (PortMaster KMS): called after each swap on a GBM surface, to put the new front buffer on the screen.
++pub static AFTER_SWAP: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+ const EGL_GL_COLORSPACE_KHR: u32 = 0x309D;
+ const EGL_GL_COLORSPACE_SRGB_KHR: u32 = 0x3089;
+ 
+@@ -843,6 +850,20 @@ impl crate::Instance for Instance {
+                 .map_err(instance_err("failed to get XCB display"))?;
+                 (display, WindowKind::X11)
+             }
++            // HST (PortMaster KMS): the game's KMS window draws into a GBM surface on this GBM device
++            (Some(Rdh::Gbm(gbm_display_handle)), egl1_5) => {
++                log::debug!("Using GBM platform");
++                let device = gbm_display_handle.gbm_device.as_ptr();
++                let display = match egl1_5 {
++                    Some(egl) if client_ext_str.contains("_platform_gbm") => unsafe {
++                        egl.get_platform_display(EGL_PLATFORM_GBM_KHR, device, &[khronos_egl::ATTRIB_NONE])
++                    }
++                    .map_err(instance_err("failed to get GBM display"))?,
++                    _ => unsafe { egl.get_display(device) }
++                        .ok_or_else(|| crate::InstanceError::new("Failed to get GBM display".into()))?,
++                };
++                (display, WindowKind::Unknown)
++            }
+             x if client_ext_str.contains("EGL_MESA_platform_surfaceless") => {
+                 log::debug!(
+                     "No (or unknown) windowing system ({x:?}) present. Using surfaceless platform"
+@@ -933,6 +954,7 @@ impl crate::Instance for Instance {
+             (Rwh::Win32(_), _) => {}
+             (Rwh::AppKit(_), _) => {}
+             (Rwh::OhosNdk(_), _) => {}
++            (Rwh::Gbm(_), _) => {}
+             #[cfg(target_os = "android")]
+             (Rwh::AndroidNdk(handle), _) => {
+                 let format = inner
+@@ -981,7 +1003,8 @@ impl crate::Instance for Instance {
+             config: inner.config,
+             // HST (M155b): an OhosNdk handle off OpenHarmony is the game's Mali fbdev window (crates/hst-base/src/fbdev.rs),
+             // whose blob EGL has window configs but none marked NATIVE_RENDERABLE; it presents all the same, as on OHOS
+-            presentable: inner.supports_native_window || matches!(window_handle, Rwh::OhosNdk(_)),
++            // HST (PortMaster KMS): the same for the KMS window's GBM surface
++            presentable: inner.supports_native_window || matches!(window_handle, Rwh::OhosNdk(_) | Rwh::Gbm(_)),
+             raw_window_handle: window_handle,
+             swapchain: RwLock::new(None),
+             srgb_kind: inner.srgb_kind,
+@@ -1179,6 +1202,12 @@ impl Surface {
+                 crate::SurfaceError::Lost
+                 // TODO: should we unset the current context here?
+             })?;
++        // HST (PortMaster KMS): a GBM surface's new front buffer goes on the screen with a page flip
++        if matches!(self.raw_window_handle, raw_window_handle::RawWindowHandle::Gbm(_)) {
++            if let Some(after_swap) = AFTER_SWAP.get() {
++                after_swap();
++            }
++        }
+         self.egl
+             .instance
+             .make_current(self.egl.display, None, None, None)
+@@ -1262,6 +1291,22 @@ impl crate::Surface for Surface {
+                         handle.a_native_window.as_ptr()
+                     }
+                     (WindowKind::Unknown, Rwh::OhosNdk(handle)) => handle.native_window.as_ptr(),
++                    // HST (PortMaster KMS): the game makes the GBM surface in the config's format
++                    (WindowKind::Unknown, Rwh::Gbm(handle)) => {
++                        let format = self
++                            .egl
++                            .instance
++                            .get_config_attrib(self.egl.display, self.config, khronos_egl::NATIVE_VISUAL_ID)
++                            .unwrap_or(0);
++                        let surface = match GBM_SURFACE.get() {
++                            Some(make) => make(format as u32),
++                            None => handle.gbm_surface.as_ptr(),
++                        };
++                        if surface.is_null() {
++                            return Err(crate::SurfaceError::Other("no GBM surface"));
++                        }
++                        surface
++                    }
+                     #[cfg(unix)]
+                     (WindowKind::Wayland, Rwh::Wayland(handle)) => {
+                         let window = wayland_sys::ffi_dispatch!(
+@@ -1316,7 +1361,7 @@ impl crate::Surface for Surface {
+                         || self.wsi.kind == WindowKind::AngleX11
+                         // HST (M155b): the Mali fbdev window (OhosNdk off OHOS) drew into a single buffer the
+                         // display never flipped to: the screen stayed black. A back buffer swaps, as on OHOS
+-                        || matches!(self.raw_window_handle, Rwh::OhosNdk(_))
++                        || matches!(self.raw_window_handle, Rwh::OhosNdk(_) | Rwh::Gbm(_))
+                     {
+                         khronos_egl::BACK_BUFFER
+                     } else {
+diff --git a/third_party/wgpu-hal/src/gles/mod.rs b/third_party/wgpu-hal/src/gles/mod.rs
+index 24e26c6..4c58ce5 100644
+--- a/third_party/wgpu-hal/src/gles/mod.rs
++++ b/third_party/wgpu-hal/src/gles/mod.rs
+@@ -102,6 +102,8 @@ pub use fence::Fence;
+ pub use self::egl::{AdapterContext, AdapterContextLock};
+ #[cfg(not(any(windows, webgl)))]
+ pub use self::egl::{Instance, Surface};
++#[cfg(not(any(windows, webgl)))]
++pub use self::egl::{AFTER_SWAP, GBM_SURFACE};
+ 
+ #[cfg(webgl)]
+ pub use self::web::AdapterContext;
