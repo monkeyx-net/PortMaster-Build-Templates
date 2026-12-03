@@ -1,8 +1,8 @@
 # check_port: opentennis
 
-`check_port.sh opentennis --test` on 2026-12-03 19:55, commit 3e602b461.
+`check_port.sh opentennis --fix --fix-license` on 2026-12-03 20:31, commit 5eb858e.
 
-**Result: dry run, changes: none; 0 error(s) left, 1 warning(s)**
+**Result: ok, 1 warning(s)**
 
 ## Warnings
 
