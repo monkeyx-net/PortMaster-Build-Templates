@@ -42,6 +42,9 @@ patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
 patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
 # TEMPORARY (RK3326 profiling): PM_DIAG=1 logs what is rebuilt/re-uploaded each frame; does nothing unset.
 patch -p1 --forward < "${RECIPE_DIR}/pm-diag.patch"
+# Fewer bind groups made per frame (CPU-bound on RK3326): mesh bind groups reused while their buffers are the same
+# (426 a frame were made again), and the clouds' materials only changed when their colour does (52 a frame).
+patch -p1 --forward < "${RECIPE_DIR}/bind-groups.patch"
 
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
 # optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.

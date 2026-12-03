@@ -1,0 +1,144 @@
+diff --git a/crates/hst/src/main.rs b/crates/hst/src/main.rs
+index 52e29ba..e2f5be5 100644
+--- a/crates/hst/src/main.rs
++++ b/crates/hst/src/main.rs
+@@ -1643,8 +1643,14 @@ fn clouds(
+         for (c, base) in children.iter().zip(&v.1) {
+             // VU1 (flag bit 0): A = vc.a·mat.a·fade, highlight 0; the weather tint scales the light colour, the same
+             // product (court 10 GS dump, research/journal/2026-10-07-p17-court-rendering/scripts/p17s7_cloud_gs.py)
+-            if let Some(mut m) = parts.get(c).ok().and_then(|m| materials.get_mut(&m.0)) {
+-                m.uniform.color = (base.truncate() * tint).extend(base.w * fade);
++            // PortMaster: only a colour that changed: `get_mut` marks the material changed, and each changed one is
++            // a new uniform buffer and bind group (52 clouds a frame, all re-made every frame, on a Cortex-A35)
++            let colour = (base.truncate() * tint).extend(base.w * fade);
++            if let Ok(h) = parts.get(c)
++                && materials.get(&h.0).is_some_and(|m| m.uniform.color != colour)
++                && let Some(mut m) = materials.get_mut(&h.0)
++            {
++                m.uniform.color = colour;
+             }
+         }
+     }
+diff --git a/third_party/bevy_pbr/src/render/mesh.rs b/third_party/bevy_pbr/src/render/mesh.rs
+index 05c268f..38d7506 100644
+--- a/third_party/bevy_pbr/src/render/mesh.rs
++++ b/third_party/bevy_pbr/src/render/mesh.rs
+@@ -4104,6 +4104,24 @@ pub fn prepare_mesh_bind_groups(
+ }
+ 
+ /// Creates the per-mesh bind groups for each type of mesh, for a single phase.
++/// PortMaster (RK3326): what a cached mesh bind group binds. Without storage buffers (GL ES) every mesh has its own
++/// metadata slab, and the model-only, skinned and skinned-motion bind groups were made again for each one every frame
++/// (426 a frame in a match, ~14 ms on a Cortex-A35); the buffers they bind rarely change, so they are reused while they
++/// do. Bevy's buffer ids are never reused; the model buffer (wgpu's, behind a `BindingResource`) goes by its hash,
++/// its identity, which a cached bind group keeps alive.
++#[derive(Clone, PartialEq, Eq, Hash)]
++struct PmBindKey {
++    kind: u8,
++    slab: MeshSlabId,
++    model: (u64, u64, Option<core::num::NonZeroU64>),
++    metadata: BufferId,
++    skin: Option<(BufferId, BufferId)>,
++}
++
++/// PortMaster: the cache (bind groups by key, with the call they were last used in) and that call count.
++static PM_BIND_CACHE: std::sync::Mutex<Option<(u64, HashMap<PmBindKey, (BindGroup, u64)>)>> =
++    std::sync::Mutex::new(None);
++
+ fn prepare_mesh_bind_groups_for_phase(
+     groups: &mut MeshPhaseBindGroups,
+     model: BindingResource,
+@@ -4120,13 +4138,46 @@ fn prepare_mesh_bind_groups_for_phase(
+ ) {
+     let layouts = &mesh_pipeline.mesh_layouts;
+ 
++    // PortMaster: reuse the bind groups of earlier frames whose buffers are the same (`PmBindKey`)
++    let model_key = match &model {
++        BindingResource::Buffer(b) => {
++            use core::hash::BuildHasher;
++            Some((bevy_platform::hash::FixedHasher.hash_one(b.buffer), b.offset, b.size))
++        }
++        _ => None,
++    };
++    let mut cache_guard = PM_BIND_CACHE.lock().unwrap();
++    let (call, cache) = cache_guard.get_or_insert_with(Default::default);
++    *call += 1;
++    let call = *call;
++    let mut cached = |kind: u8,
++                      slab: MeshSlabId,
++                      metadata: &Buffer,
++                      skin: Option<(&Buffer, &Buffer)>,
++                      make: &dyn Fn() -> BindGroup|
++     -> BindGroup {
++        let Some(model) = model_key else { return make() };
++        let key = PmBindKey {
++            kind,
++            slab,
++            model,
++            metadata: metadata.id(),
++            skin: skin.map(|(a, b)| (a.id(), b.id())),
++        };
++        let entry = cache.entry(key).or_insert_with(|| (make(), call));
++        entry.1 = call;
++        entry.0.clone()
++    };
++
+     for metadata_slab_id in mesh_allocator.metadata_slabs() {
+         let metadata_buffer = mesh_allocator
+             .buffer_for_slab(metadata_slab_id)
+             .unwrap_or(&metadata_fallback_buffer.buffer);
+         groups.model_only.insert(
+             metadata_slab_id,
+-            layouts.model_only(render_device, pipeline_cache, &model, metadata_buffer),
++            cached(0, metadata_slab_id, metadata_buffer, None, &|| {
++                layouts.model_only(render_device, pipeline_cache, &model, metadata_buffer)
++            }),
+         );
+ 
+         // Create the skinned mesh bind group with the current and previous buffers
+@@ -4135,21 +4186,19 @@ fn prepare_mesh_bind_groups_for_phase(
+         groups.skinned.insert(
+             metadata_slab_id,
+             MeshBindGroupPair {
+-                motion_vectors: layouts.skinned_motion(
+-                    render_device,
+-                    pipeline_cache,
+-                    &model,
+-                    metadata_buffer,
+-                    skin,
+-                    prev_skin,
+-                ),
+-                no_motion_vectors: layouts.skinned(
+-                    render_device,
+-                    pipeline_cache,
+-                    &model,
+-                    metadata_buffer,
+-                    skin,
+-                ),
++                motion_vectors: cached(1, metadata_slab_id, metadata_buffer, Some((skin, prev_skin)), &|| {
++                    layouts.skinned_motion(
++                        render_device,
++                        pipeline_cache,
++                        &model,
++                        metadata_buffer,
++                        skin,
++                        prev_skin,
++                    )
++                }),
++                no_motion_vectors: cached(2, metadata_slab_id, metadata_buffer, Some((skin, skin)), &|| {
++                    layouts.skinned(render_device, pipeline_cache, &model, metadata_buffer, skin)
++                }),
+             },
+         );
+ 
+@@ -4213,6 +4262,10 @@ fn prepare_mesh_bind_groups_for_phase(
+         }
+     }
+ 
++    // PortMaster: drop what the last few calls didn't use (a buffer that grew, a slab that went away)
++    cache.retain(|_, (_, used)| call - *used < 8);
++    drop(cache_guard);
++
+     // Create the morphed bind groups with uniforms.
+     if weights_uniform.current_buffer.buffer().is_some() {
+         match (render_morph_target_allocator, &mut groups.morph_targets) {
