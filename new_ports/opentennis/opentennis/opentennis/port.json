@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "opentennis.zip",
+  "items": [
+    "OpenTennis.sh",
+    "opentennis"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "OpenTennis",
+    "porter": [
+      "FIZL0",
+      "monkeyx-net"
+    ],
+    "desc": "A fan remaster of Hot Shots Tennis (PS2, 2007) in Rust and Bevy, with the original's AI, physics, shots and timing, online play and character mods. Plays from your own disc image.",
+    "desc_md": null,
+    "inst": "Put your Hot Shots Tennis (US), Everybody's Tennis (EU) or Minna no Tennis (JP) disc image (.iso, not .chd) in ports/opentennis/. The first start imports it once; the ISO can be deleted afterwards.",
+    "inst_md": null,
+    "genres": [
+      "sports"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}

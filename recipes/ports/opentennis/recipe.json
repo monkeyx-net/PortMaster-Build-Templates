@@ -1,0 +1,14 @@
+{
+  "recipe_version": 1,
+  "name": "opentennis.zip",
+  "port_json": "new_ports/opentennis/opentennis/opentennis/port.json",
+  "source": {
+    "date_updated": "",
+    "port_exe": "opentennis",
+    "port_build": "cargo build --release --locked -p hst --features ship",
+    "port_checksum": "",
+    "port_url": "FIZL0/opentennis",
+    "port_download": "",
+    "port_version": ""
+  }
+}

@@ -1,0 +1,41 @@
+#!/bin/bash
+
+set -e
+
+PORT_FOLDER="$1"
+PORT_BUILD="$2"
+PORT_EXE="$3"
+ARCH="$4"
+
+# aarch64 only: upstream compiles wgpu's GL ES backend (the one Mali devices need) for
+# aarch64 Linux alone. The workflow wants an x86_64 tarball, so it gets an empty one.
+mkdir -p "new_ports/${PORT_FOLDER}/source/dist"
+if [[ "${ARCH}" != "aarch64" ]]; then
+  tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C "new_ports/${PORT_FOLDER}/source/dist" .
+  return 0 2>/dev/null || exit 0
+fi
+
+# The online handshake and the main menu use the release commit; the source tarball has no .git.
+VERSION=$(jq -r '.source.port_version' "recipes/ports/${PORT_FOLDER}/recipe.json")
+HST_COMMIT=$(git ls-remote https://github.com/FIZL0/opentennis "refs/tags/${VERSION}^{}" "refs/tags/${VERSION}" \
+  | sort -k2 -r | head -n1 | cut -c1-7)
+export HST_COMMIT
+
+# The builder images do not ship Rust; rustup installs the version pinned in rust-toolchain.toml.
+export CARGO_HOME="${HOME}/.cargo"
+export RUSTUP_HOME="${HOME}/.rustup"
+if ! command -v cargo >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+fi
+export PATH="${CARGO_HOME}/bin:${PATH}"
+
+cd "new_ports/${PORT_FOLDER}/source"
+cargo --version
+${PORT_BUILD}
+
+cp "target/release/hst" "dist/${PORT_EXE}.${ARCH}"
+strip "dist/${PORT_EXE}.${ARCH}" || true
+
+tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C dist .
+ls -lha dist
