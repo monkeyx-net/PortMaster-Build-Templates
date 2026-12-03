@@ -56,14 +56,15 @@ index a537e39..08647d2 100644
      world.entity_mut(entity).insert(handles);
 diff --git a/crates/hst-base/src/kms.rs b/crates/hst-base/src/kms.rs
 new file mode 100644
-index 0000000..301b5a0
+index 0000000..90edccf
 --- /dev/null
 +++ b/crates/hst-base/src/kms.rs
-@@ -0,0 +1,441 @@
+@@ -0,0 +1,473 @@
 +//! PortMaster build: handhelds with no display server whose screen is driven through KMS/DRM (ArkOS/dArkOS, AmberELEC,
 +//! ROCKNIX without Sway; RK3326, RK3566, ...). Their GPU drivers (Mali's GBM blob, Mesa) can't draw to a `/dev/fb0`
 +//! window as `fbdev.rs` does: EGL draws into a GBM surface instead, and after each swap (wgpu-hal's `AFTER_SWAP` hook)
-+//! the new front buffer goes on the screen with a DRM page flip, waited for (vsync). libdrm and libgbm are loaded at
++//! the new front buffer goes on the screen with a DRM page flip (vsync), waited for at the next swap so the next frame
++//! draws meanwhile. libdrm and libgbm are loaded at
 +//! run time, so systems without them (muOS's fbdev) start as before. `HST_KMS=0` keeps the framebuffer path.
 +
 +use std::collections::HashMap;
@@ -179,6 +180,8 @@ index 0000000..301b5a0
 +    gbm_bo_get_format: unsafe extern "C" fn(*mut c_void) -> u32,
 +    gbm_bo_get_width: unsafe extern "C" fn(*mut c_void) -> u32,
 +    gbm_bo_get_height: unsafe extern "C" fn(*mut c_void) -> u32,
++    /// optional: without it a flip is waited for right away, as on a two-buffer surface
++    gbm_has_free_buffers: Option<unsafe extern "C" fn(*mut c_void) -> c_int>,
 +}
 +
 +/// dlopen the first of `names` that loads.
@@ -222,6 +225,11 @@ index 0000000..301b5a0
 +            gbm_bo_get_format: sym!(gbm, "gbm_bo_get_format"),
 +            gbm_bo_get_width: sym!(gbm, "gbm_bo_get_width"),
 +            gbm_bo_get_height: sym!(gbm, "gbm_bo_get_height"),
++            // SAFETY: gbm_surface_has_free_buffers(struct gbm_surface *) -> int, or absent
++            gbm_has_free_buffers: unsafe {
++                let p = libc::dlsym(gbm, c"gbm_surface_has_free_buffers".as_ptr());
++                (!p.is_null()).then(|| std::mem::transmute_copy::<*mut c_void, _>(&p))
++            },
 +        })
 +    }
 +}
@@ -232,6 +240,9 @@ index 0000000..301b5a0
 +    surface: *mut c_void,
 +    /// The buffer on the screen, released once the next one is.
 +    current: *mut c_void,
++    /// The buffer a queued page flip puts on the screen, and that flip's number (see [`FLIPPED`]).
++    pending: *mut c_void,
++    pending_n: usize,
 +    /// The CRTC has been set up (the first frame).
 +    shown: bool,
 +    /// DRM framebuffer ids by GBM buffer.
@@ -300,7 +311,7 @@ index 0000000..301b5a0
 +        // SAFETY: libdrm's NUL-terminated mode name
 +        let name = unsafe { CStr::from_ptr(mode.name.as_ptr()) }.to_string_lossy();
 +        info!("no display server: drawing through KMS on {path} (connector {connector}, CRTC {crtc}, mode {name} @ {} Hz)", mode.vrefresh);
-+        let scan = Mutex::new(Scan { surface: std::ptr::null_mut(), current: std::ptr::null_mut(), shown: false, fbs: HashMap::new(), warned: false });
++        let scan = Mutex::new(Scan { surface: std::ptr::null_mut(), current: std::ptr::null_mut(), pending: std::ptr::null_mut(), pending_n: 0, shown: false, fbs: HashMap::new(), warned: false });
 +        let _ = KMS.set(Kms { api, fd, device, connector, crtc, mode, scan });
 +        let _ = wgpu::hal::gles::GBM_SURFACE.set(make_surface);
 +        let _ = wgpu::hal::gles::AFTER_SWAP.set(flip);
@@ -431,16 +442,50 @@ index 0000000..301b5a0
 +    FLIPPED.store(n as usize, Ordering::Release);
 +}
 +
++/// Waits (up to ~100 ms) for the queued page flip to land, then gives the buffer it took off the screen back to GBM; a
++/// flip that doesn't land has the next frame set the CRTC instead.
++///
++/// # Safety
++/// `scan` is `k`'s, locked.
++unsafe fn land(k: &Kms, scan: &mut Scan) {
++    if scan.pending.is_null() {
++        return;
++    }
++    let n = scan.pending_n;
++    let mut ctx = EventContext { version: 2, vblank_handler: None, page_flip_handler: Some(flipped) };
++    let mut pfd = libc::pollfd { fd: k.fd, events: libc::POLLIN, revents: 0 };
++    for _ in 0..10 {
++        if FLIPPED.load(Ordering::Acquire) == n {
++            break;
++        }
++        // SAFETY: an open DRM fd
++        if unsafe { libc::poll(&mut pfd, 1, 10) } > 0 {
++            unsafe { (k.api.handle_event)(k.fd, &mut ctx) };
++        }
++    }
++    if FLIPPED.load(Ordering::Acquire) != n {
++        scan.shown = false;
++    }
++    if !scan.current.is_null() {
++        // SAFETY: a buffer of this surface, locked by `flip`
++        unsafe { (k.api.gbm_release_buffer)(scan.surface, scan.current) };
++    }
++    scan.current = std::mem::replace(&mut scan.pending, std::ptr::null_mut());
++}
++
 +/// wgpu-hal's `AFTER_SWAP`: puts the GBM surface's new front buffer on the screen (the first one with a mode set, then
-+/// page flips, each waited for) and gives the one it replaces back to GBM.
++/// page flips) and gives the one it replaces back to GBM. Only one flip is queued at a time: the previous frame's is
++/// waited for here, after this frame was drawn, so drawing isn't held to the vblank (a frame a little over 16.7 ms
++/// shows at ~50 fps, not 30). On a surface with no third buffer to draw the next frame in, the flip is waited for at once.
 +fn flip() {
 +    let Some(k) = KMS.get() else { return };
-+    let mut scan = k.scan.lock().unwrap();
++    let mut guard = k.scan.lock().unwrap();
++    let scan = &mut *guard;
 +    if scan.surface.is_null() {
 +        return;
 +    }
 +    let api = &k.api;
-+    // SAFETY: the surface is GBM's, just swapped; the buffer is locked until released below on the next frame
++    // SAFETY: the surface is GBM's, just swapped; the buffer stays locked until it is off the screen (`land`)
 +    unsafe {
 +        let bo = (api.gbm_lock_front_buffer)(scan.surface);
 +        if bo.is_null() {
@@ -467,34 +512,21 @@ index 0000000..301b5a0
 +                fb
 +            }
 +        };
-+        let mut connector = k.connector;
-+        let mut mode = k.mode;
-+        let set = |connector: &mut u32, mode: &mut ModeInfo| (api.set_crtc)(k.fd, k.crtc, fb, 0, 0, connector, 1, mode);
++        land(k, scan);
 +        let n = FLIPS.fetch_add(1, Ordering::Relaxed) + 1;
-+        if !scan.shown {
-+            let r = set(&mut connector, &mut mode);
-+            if r != 0 {
-+                warn!("kms: drmModeSetCrtc failed: {} (another program holds the display?)", std::io::Error::last_os_error());
++        if scan.shown && (api.page_flip)(k.fd, k.crtc, fb, DRM_MODE_PAGE_FLIP_EVENT, n as *mut c_void) == 0 {
++            (scan.pending, scan.pending_n) = (bo, n);
++            if !api.gbm_has_free_buffers.is_some_and(|free| free(scan.surface) != 0) {
++                land(k, scan);
 +            }
-+            scan.shown = r == 0;
-+        } else if (api.page_flip)(k.fd, k.crtc, fb, DRM_MODE_PAGE_FLIP_EVENT, n as *mut c_void) == 0 {
-+            let mut ctx = EventContext { version: 2, vblank_handler: None, page_flip_handler: Some(flipped) };
-+            let mut pfd = libc::pollfd { fd: k.fd, events: libc::POLLIN, revents: 0 };
-+            // a flip lands at the next vblank; give up waiting after ~100 ms (the next flip then sets the CRTC)
-+            for _ in 0..10 {
-+                if libc::poll(&mut pfd, 1, 10) > 0 {
-+                    (api.handle_event)(k.fd, &mut ctx);
-+                }
-+                if FLIPPED.load(Ordering::Acquire) == n {
-+                    break;
-+                }
-+            }
-+            if FLIPPED.load(Ordering::Acquire) != n {
-+                scan.shown = false;
-+            }
-+        } else {
-+            set(&mut connector, &mut mode);
++            return;
 +        }
++        let (mut connector, mut mode) = (k.connector, k.mode);
++        let r = (api.set_crtc)(k.fd, k.crtc, fb, 0, 0, &mut connector, 1, &mut mode);
++        if r != 0 {
++            warn!("kms: drmModeSetCrtc failed: {} (another program holds the display?)", std::io::Error::last_os_error());
++        }
++        scan.shown = r == 0;
 +        if !scan.current.is_null() {
 +            (api.gbm_release_buffer)(scan.surface, scan.current);
 +        }

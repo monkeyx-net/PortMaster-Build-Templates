@@ -4,6 +4,10 @@ Thanks to [FIZL0](https://github.com/FIZL0/opentennis) for OpenTennis, a from-sc
 
 No game data is included. You need a disc image (`.iso`, not `.chd`) made from your own copy, version 1.00, any region: Hot Shots Tennis (US, SCUS-97610), Everybody's Tennis (Europe, SCES-54535) or Minna no Tennis (Japan, SCPS-15113). Put it in `ports/opentennis/` and start the port: the first start imports it once into `disc.pack`, after which the ISO can be deleted. Settings, mods and saves are kept in `ports/opentennis/`.
 
+### Performance
+
+This is a demanding game for handhelds. On 1 GB devices (RK3326, H700) it runs at about 12–15 fps; the first start sets the lowest graphics with a 30 fps limit (`settings-1gb.txt`). Don't lower Graphics → Mesh below 100% there: it keeps a second copy of the characters in memory, and with 1 GB a match then takes minutes to load. Delete `settings.txt` to get these defaults back.
+
 ## Controls
 
 | Button | Action |

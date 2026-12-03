@@ -37,6 +37,11 @@ if [ ! -f "$GAMEDIR/disc.pack" ]; then
   set -- --import "$iso"
 fi
 
+# 1 GB devices (RK3326, H700): lighter first-run graphics, else the game's Auto picks Potato with 25% meshes
+if [ ! -f "$GAMEDIR/settings.txt" ] && [ "${DEVICE_RAM:-2}" -le 1 ]; then
+  cp "$GAMEDIR/settings-1gb.txt" "$GAMEDIR/settings.txt"
+fi
+
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
 # Without a udev daemon SDL finds no pads unless it scans /dev/input itself.

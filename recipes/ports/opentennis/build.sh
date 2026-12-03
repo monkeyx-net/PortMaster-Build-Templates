@@ -42,6 +42,9 @@ patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
 # optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.
 export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
+# Scheduled for the in-order Cortex-A35/A53 cores (RK3326, H700), where the render thread is CPU-bound; ARMv8.0+CRC,
+# which every aarch64 PortMaster device has. Rust never fuses float ops, so the sim stays bit-exact for netplay.
+export RUSTFLAGS="-C target-cpu=cortex-a53"
 
 cargo --version
 ${PORT_BUILD}
