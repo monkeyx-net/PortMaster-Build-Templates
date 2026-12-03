@@ -4,8 +4,6 @@ Thanks to [FIZL0](https://github.com/FIZL0/opentennis) for OpenTennis, a from-sc
 
 No game data is included. You need a disc image (`.iso`, not `.chd`) made from your own copy, version 1.00, any region: Hot Shots Tennis (US, SCUS-97610), Everybody's Tennis (Europe, SCES-54535) or Minna no Tennis (Japan, SCPS-15113). Put it in `ports/opentennis/` and start the port: the first start imports it once into `disc.pack`, after which the ISO can be deleted. Settings, mods and saves are kept in `ports/opentennis/`.
 
-The renderer uses OpenGL ES 3 (wgpu). Set `WGPU_BACKEND=vulkan` before launching to try Vulkan on devices that have it.
-
 ## Controls
 
 | Button | Action |
@@ -22,7 +20,7 @@ Buttons can be remapped in the game's settings.
 
 ## Compile
 
-Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [FIZL0/opentennis](https://github.com/FIZL0/opentennis). The recipe folder [recipes/ports/opentennis](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/opentennis) holds `build.sh`, which applies `sdl2-pads.patch` (the game reads the pads through the system's SDL2 instead of a static SDL3), installs the Rust toolchain pinned by upstream and runs (aarch64 only):
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [FIZL0/opentennis](https://github.com/FIZL0/opentennis). The recipe folder [recipes/ports/opentennis](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/opentennis) holds `build.sh`, which applies [`sdl2-pads.patch`](https://github.com/monkeyx-net/PortMaster-Build-Templates/blob/main/recipes/ports/opentennis/sdl2-pads.patch) (the game reads the pads through the system's SDL2 instead of a static SDL3), installs the Rust toolchain pinned by upstream and runs (aarch64 only):
 
 ```sh
 cargo build --release --locked -p hst --features ship

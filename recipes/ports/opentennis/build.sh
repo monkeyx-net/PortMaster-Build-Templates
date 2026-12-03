@@ -36,6 +36,10 @@ cd "new_ports/${PORT_FOLDER}/source"
 # Read the pads through the CFW's libSDL2 (its mappings are written for it) instead of a static SDL3.
 patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
 
+# GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
+# optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.
+export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
+
 cargo --version
 ${PORT_BUILD}
 
