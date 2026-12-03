@@ -1,10 +1,9 @@
 # check_port: opentennis
 
-`check_port.sh opentennis --test` on 2026-12-03 06:33, commit 06c9298.
+`check_port.sh opentennis --fix --fix-license` on 2026-12-03 07:09, commit f86dda7.
 
-**Result: dry run, changes: none; 0 error(s) left, 0 warning(s)**
+**Result: ok, 1 warning(s)**
 
-## Notes
+## Warnings
 
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)
+- pmcheck readme.missing-file (WARN): opentennis/README.md: The README refers to kms-display.patch, sdl2-pads.patch, which the package does not contain; nobody can repeat the build without it. Fix: Ship it (patches go in opentennis/patches/) or link where to get it.
