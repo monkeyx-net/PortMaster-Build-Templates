@@ -38,6 +38,8 @@ patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
 # Draw through KMS/GBM with DRM page flips on CFWs with no display server whose GPU driver
 # can't draw to /dev/fb0 (ArkOS, AmberELEC, ...); upstream only does the Mali fbdev blob.
 patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
+# The audio period comes from AUDIO_FRAMES (the launcher's); upstream's fixed 512 frames kill ALSA on AmberELEC.
+patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
 
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
 # optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.
