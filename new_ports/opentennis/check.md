@@ -1,8 +1,8 @@
 # check_port: opentennis
 
-`check_port.sh opentennis` on 2026-12-03 03:37, commit 2b38e20.
+`check_port.sh opentennis --test` on 2026-12-03 05:04, commit cacbe4c.
 
-**Result: ok, 1 warning(s)**
+**Result: dry run, changes: none; 0 error(s) left, 1 warning(s)**
 
 ## Warnings
 

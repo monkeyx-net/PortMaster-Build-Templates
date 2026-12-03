@@ -38,7 +38,7 @@ if [ ! -f "$GAMEDIR/disc.pack" ]; then
 fi
 
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
-export WGPU_BACKEND="${WGPU_BACKEND:-gl}"
+export WGPU_BACKEND=gl
 # Without a udev daemon SDL finds no pads unless it scans /dev/input itself.
 [ -e /run/udev/control ] || export SDL_JOYSTICK_DISABLE_UDEV=1
 
