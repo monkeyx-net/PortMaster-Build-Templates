@@ -203,6 +203,14 @@ jobs:
       - name: Fetch source
         run: recipes/templates/scripts/fetch_source.sh "${{ matrix.port }}"
 
+      # Full link-time optimisation of big Rust ports (opentennis) needs more than the runner's 16 GB of RAM
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /swapfile.build && sudo chmod 600 /swapfile.build \
+            && sudo mkswap /swapfile.build > /dev/null && sudo swapon /swapfile.build \
+            || echo "::warning::could not add swap"
+          free -h
+
       - name: Build in container (${{ matrix.arch }})
         run: |
           docker run --rm \
