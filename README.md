@@ -14,6 +14,7 @@ _Last checked: 2026-12-03_
 | -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
 | -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
+| -- | gridrunner | 🟢 | commit:141c2a6 | 2026-12-03 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
 | -- | legoisland | 🟢 | continuous-2026-11-25 | 2026-11-25 | -- |
 | Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Gridrunner.sh</path>
+    <name>Gridrunner</name>
+    <desc>Jeff Minter's 2011 Gridrunner for iOS, a frantic grid shooter from Llamasoft's Minotaur Project, reconstructed as native C++ by the OpenMinotaur project.</desc>
+    <releasedate>20110101T000000</releasedate>
+    <developer>Llamasoft</developer>
+    <publisher>Llamasoft</publisher>
+    <genre>Shooter</genre>
+    <image>./gridrunner/cover.png</image>
+  </game>
+</gameList>

@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "name": "gridrunner.zip",
+  "items": [
+    "Gridrunner.sh",
+    "gridrunner"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Gridrunner",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "Jeff Minter's 2011 Gridrunner for iOS, a frantic grid shooter from Llamasoft's Minotaur Project, reconstructed as native C++ by the OpenMinotaur project. Assets included with Llamasoft's permission.",
+    "desc_md": null,
+    "inst": "Ready to run. No extra files needed.",
+    "inst_md": null,
+    "genres": [
+      "arcade",
+      "action"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": ""
+  }
+}

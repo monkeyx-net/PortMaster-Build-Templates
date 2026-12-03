@@ -1,0 +1,18 @@
+{
+  "recipe_version": 1,
+  "name": "gridrunner.zip",
+  "port_json": "new_ports/gridrunner/gridrunner/gridrunner/port.json",
+  "source": {
+    "date_updated": "2026-12-03",
+    "port_exe": "gridrunner",
+    "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMINO_STANDALONE_GAME=gridrunner -DMINO_SDL2=ON -DBUILD_TESTING=OFF",
+    "port_checksum": "138ce19e0e2cae66ea6f2f4196d2850231bd84f39729fd24d3de72463a1158e3",
+    "port_url": "https://github.com/monkeyx-net/OpenMinotaur/tree/sdl2-portmaster",
+    "port_download": "https://github.com/monkeyx-net/OpenMinotaur/archive/141c2a6e73f5ad29ad0c8c31e18b384b71bcac31.zip",
+    "port_version": "commit:141c2a6"
+  },
+  "screenshot": {
+    "delay": 8,
+    "args": "--gles --window 640x480"
+  }
+}
