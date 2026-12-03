@@ -30,7 +30,12 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 export PATH="${CARGO_HOME}/bin:${PATH}"
 
+RECIPE_DIR="/workspace/recipes/ports/${PORT_FOLDER}"
 cd "new_ports/${PORT_FOLDER}/source"
+
+# Read the pads through the CFW's libSDL2 (its mappings are written for it) instead of a static SDL3.
+patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
+
 cargo --version
 ${PORT_BUILD}
 
