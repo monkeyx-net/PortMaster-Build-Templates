@@ -40,8 +40,6 @@ patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
 patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
 # The audio period comes from AUDIO_FRAMES (the launcher's); upstream's fixed 512 frames kill ALSA on AmberELEC.
 patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
-# TEMPORARY (RK3326 profiling): PM_DIAG=1 logs what is rebuilt/re-uploaded each frame; does nothing unset.
-patch -p1 --forward < "${RECIPE_DIR}/pm-diag.patch"
 # Fewer bind groups made per frame (CPU-bound on RK3326): mesh bind groups reused while their buffers are the same
 # (426 a frame were made again), and the clouds' materials only changed when their colour does (52 a frame).
 patch -p1 --forward < "${RECIPE_DIR}/bind-groups.patch"
