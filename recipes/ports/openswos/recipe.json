@@ -3,13 +3,13 @@
   "name": "openswos.zip",
   "port_json": "new_ports/openswos/openswos/openswos/port.json",
   "source": {
-    "date_updated": "2026-12-02",
+    "date_updated": "2026-12-04",
     "port_exe": "SWOS",
     "port_build": "make NETPLAY=1 SHADERCC=0 SWOS_SAVE_FORMAT_JSON_VERIFY=0",
-    "port_checksum": "aa372946ca0ff9ebd87ec6124605dcf12e63e46217b5bfef0e032ab060925b0e",
+    "port_checksum": "035f04370265bf7b4ccaeb799fc33801dae9885f096f99f0bfdbd4162d7c3e92",
     "port_url": "https://github.com/benbaker76/OpenSWOS/archive/refs/heads/main.tar.gz",
-    "port_download": "https://github.com/benbaker76/OpenSWOS/archive/9a62370c4f871d21dfc948550a3ea192434c992f.tar.gz",
-    "port_version": "commit:9a62370"
+    "port_download": "https://github.com/benbaker76/OpenSWOS/archive/5103818fc7277047c1ac49db15644dd60bdd8b58.tar.gz",
+    "port_version": "commit:5103818"
   },
   "includes": [
     "extract/main.lua",

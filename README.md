@@ -4,7 +4,7 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-03_
+_Last checked: 2026-12-04_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
@@ -14,7 +14,7 @@ _Last checked: 2026-12-03_
 | -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
 | -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
-| -- | gridrunner | 🟢 | commit:141c2a6 | 2026-12-03 | -- |
+| -- | gridrunner | 🔵 | commit:5551a37 | 2026-12-04 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
 | -- | legoisland | 🟢 | continuous-2026-11-25 | 2026-11-25 | -- |
 | Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |
@@ -24,8 +24,8 @@ _Last checked: 2026-12-03_
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
 | Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
 | -- | opensgolf | 🟢 | v0.9.15 | 2026-12-02 | -- |
-| -- | openswos | 🟢 | commit:9a62370 | 2026-12-02 | -- |
-| -- | opentennis | 🔵 | v1.10.0 | 2026-12-03 | -- |
+| -- | openswos | 🔵 | commit:5103818 | 2026-12-04 | -- |
+| -- | opentennis | 🟢 | v1.10.0 | 2026-12-03 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
 | -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
@@ -38,7 +38,7 @@ _Last checked: 2026-12-03_
 | Stunt Car Racer | stuntcarracer | 🔵 | continuous-2026-02-25 | 2026-02-25 | 2026-01-25 |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 28 &nbsp; 🟢 OK: 21 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 29 &nbsp; 🟢 OK: 21 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
