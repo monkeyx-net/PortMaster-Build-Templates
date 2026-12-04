@@ -1,0 +1,56 @@
+#!/bin/bash
+
+XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+
+if [ -d "/opt/system/Tools/PortMaster/" ]; then
+  controlfolder="/opt/system/Tools/PortMaster"
+elif [ -d "/opt/tools/PortMaster/" ]; then
+  controlfolder="/opt/tools/PortMaster"
+elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then
+  controlfolder="$XDG_DATA_HOME/PortMaster"
+else
+  controlfolder="/roms/ports/PortMaster"
+fi
+
+source $controlfolder/control.txt
+
+[ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
+get_controls
+
+GAMEBINARY=opentennis
+GAMEDIR=/$directory/ports/opentennis
+: > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
+
+cd $GAMEDIR
+chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
+
+# The game keeps disc.pack (the imported disc), settings.txt, mods/ and saves in its own folder.
+# First start: import the user's ISO (there is no file picker on these systems).
+if [ ! -f "$GAMEDIR/disc.pack" ]; then
+  iso=$(ls "$GAMEDIR"/*.[iI][sS][oO] 2>/dev/null | head -n 1)
+  if [ -z "$iso" ]; then
+    pm_message "Put your Hot Shots Tennis disc image (.iso) in ports/opentennis/ and start OpenTennis again."
+    sleep 5
+    pm_finish
+    exit 1
+  fi
+  set -- --import "$iso"
+fi
+
+# 1 GB devices (RK3326, H700): lighter first-run graphics, else the game's Auto picks Potato with 25% meshes
+if [ ! -f "$GAMEDIR/settings.txt" ] && [ "${DEVICE_RAM:-2}" -le 1 ]; then
+  cp "$GAMEDIR/settings-1gb.txt" "$GAMEDIR/settings.txt"
+fi
+
+# Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
+export WGPU_BACKEND=gl
+# ~43 ms audio periods: at upstream's 512 frames ALSA underruns on slow handhelds and AmberELEC's can't recover
+export AUDIO_FRAMES=2048
+# Without a udev daemon SDL finds no pads unless it scans /dev/input itself.
+[ -e /run/udev/control ] || export SDL_JOYSTICK_DISABLE_UDEV=1
+
+# gptokeyb only provides the hotkey exit: no key mapping, the game reads the pad.
+$GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" &
+pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
+SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH} "$@"
+pm_finish
