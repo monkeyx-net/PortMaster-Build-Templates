@@ -30,9 +30,9 @@ DIST="new_ports/${PORT_FOLDER}/source/dist"
 rm -rf "${DIST}" && mkdir -p "${DIST}/launcher" "${DIST}/libs.${ARCH}"
 cp "${CARGO_TARGET_DIR}/release/${PORT_EXE}" "${DIST}/${PORT_EXE}.${ARCH}"
 cp drop-pm/ui/*.lua "${DIST}/launcher/"
+# The aarch64 builder image builds its own libtheoradec (without cairo) into this folder
 for file in "${FILES[@]}"; do
-  path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
-  cp -L "$path" "${DIST}/libs.${ARCH}/" || { echo "Error: ${file} not found"; exit 1; }
+  cp -L "/usr/lib/${ARCH}-linux-gnu/${file}" "${DIST}/libs.${ARCH}/" || { echo "Error: ${file} not found"; exit 1; }
 done
 
 ldd "${DIST}/${PORT_EXE}.${ARCH}" || true
