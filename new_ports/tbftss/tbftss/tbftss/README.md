@@ -22,3 +22,11 @@ Thanks to [Stephen J Sweeney](https://github.com/stephenjsweeney/tbftss) for cre
 | Dpad Up | Radar |
 | Dpad Left/Right | Previous / next fighter |
 | Start | Pause |
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [stephenjsweeney/tbftss](https://github.com/stephenjsweeney/tbftss). The recipe folder [recipes/ports/tbftss](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/tbftss) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+make DATA_DIR=. tbftss
+```
