@@ -26,8 +26,7 @@ cp "${PORT_EXE}" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}" || true
 
 for file in "${FILES[@]}"; do
-    path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
-    cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
+    cp -L "/usr/lib/${ARCH}-linux-gnu/${file}" "dist/libs.${ARCH}/" || exit 1
 done
 
 # Game data goes in one archive that the launcher extracts on first run. Sorted, fixed

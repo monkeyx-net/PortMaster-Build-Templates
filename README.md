@@ -16,6 +16,7 @@ _Last checked: 2026-12-05_
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
 | -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
+| -- | lancommander | 🟢 | v2.2.1 | 2026-12-05 | -- |
 | -- | legoisland | 🟢 | continuous-2026-12-05 | 2026-12-05 | -- |
 | Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |
 | Lix | lix | 🟢 | v0.10.36 | 2026-11-05 | 2026-11-15 |
@@ -39,7 +40,7 @@ _Last checked: 2026-12-05_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 30 &nbsp; 🟢 OK: 24 &nbsp; 🔵 Updates: 6 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 31 &nbsp; 🟢 OK: 25 &nbsp; 🔵 Updates: 6 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
