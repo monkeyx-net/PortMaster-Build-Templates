@@ -7,13 +7,13 @@
   ],
   "items_opt": [],
   "attr": {
-    "title": "LANCommander Launcher",
+    "title": "LANCommander",
     "porter": [
       "monkeyx-net"
     ],
-    "desc": "The client for LANCommander, a self-hosted game distribution platform for LAN parties and home servers. Sign in to a LANCommander server, install its games and play the ones with a native Linux aarch64 build.",
+    "desc": "A lightweight client for LANCommander, a self-hosted game distribution platform for LAN parties and home servers. Sign in to your server, install, update and play its native Linux games, with save sync and playtime tracking.",
     "desc_md": null,
-    "inst": "Ready to run. Needs a LANCommander server on your network; only games with a Linux aarch64 build will run.",
+    "inst": "Ready to run. Needs a LANCommander server on your network (plain HTTP). Only games with a native Linux build for your device run.",
     "inst_md": null,
     "genres": [
       "other"
@@ -21,14 +21,13 @@
     "image": null,
     "rtr": true,
     "exp": true,
-    "runtime": [
-      "weston_pkg_0.2.squashfs"
-    ],
+    "runtime": [],
     "store": [],
     "availability": "full",
     "reqs": [],
     "arch": [
-      "aarch64"
+      "aarch64",
+      "x86_64"
     ],
     "min_glibc": ""
   }

@@ -1,31 +1,27 @@
 ## Notes
-Thanks to the [LANCommander](https://github.com/LANCommander/LANCommander) team for the launcher.
+A lightweight client for [LANCommander](https://github.com/LANCommander/LANCommander), written in Love2D for PortMaster. Thanks to the LANCommander team for the server and its API.
 
-Sign in to a LANCommander server on your network, then install and play its games. Only games with a native Linux aarch64 build can run (mark their actions as Linux on the server); Windows games will not run.
+Sign in to a LANCommander server on your network (host:port, plain HTTP; the default port is 1337), then install, update, uninstall and play the games in your library. Only games with a native Linux build for your device run: give them a Primary action marked for Linux on the server. Windows games, game scripts (PowerShell) and redistributables are not supported.
 
-Games are installed to `lancommander/games`. Settings, the database and logs are kept in `lancommander/Data`.
+Games are installed to `lancommander/games`. The server address, sign-in and installed games are kept in `lancommander/conf/state.json`.
 
-The launcher runs under the Westonpack runtime (Avalonia needs X11) and starts in big-screen mode. When you play a game, the launcher closes and the game runs on its own, so it gets the whole screen. The launcher still downloads and uploads saves, runs the game's scripts and records playtime, then opens again when the game exits. Quit a game from its own menu: Select + Start only closes the launcher.
+Saves use the official launcher's format, so they move between this client and the official launchers. The newest save is downloaded before a game starts and the save is uploaded after it exits. If the server cannot be reached then, the upload is retried the next time the client opens. Play sessions are recorded on the server (a small helper keeps the session alive while the game runs).
 
 ## Controls
 
 | Button | Action |
 |--|--|
 | Dpad / Left Analog | Navigate |
-| A / Start | Select |
-| B | Back |
-| X | Context menu |
-| Y | Next field (Tab) |
 | L1 / R1 | Page up / down |
-| Right Analog | Mouse |
-| R2 / L2 | Left / right click |
-| Select | Esc |
-| Select + Start | Quit |
+| A | Install or play / select |
+| B | Back |
+| X | Game menu (play, update, uninstall) |
+| Y | Refresh library |
+| Start | Account menu (sign out, quit) |
+| Select | Quit |
+
+On the on-screen keyboard: A types, B deletes, X adds a space, Y toggles shift, Start accepts and Select cancels.
 
 ## Compile
 
-GitHub Actions automatic build from [LANCommander/LANCommander](https://github.com/LANCommander/LANCommander): `recipes/ports/lancommander` (aarch64 only), .NET 10 SDK:
-
-`dotnet publish LANCommander.Launcher/LANCommander.Launcher.csproj -c Release -r linux-arm64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:InvariantGlobalization=true -p:DebugType=none -o publish`
-
-`handoff.patch` hands games to the launch script and implements the launcher's headless `Run` verb. SQLite (`libe_sqlite3.so`) and PowerShell's `libpsl-native.so` are built from source for an older glibc than the NuGet builds need.
+Nothing is compiled: the client is Lua in `lancommander/launcher/` and runs on PortMaster's `love_11.5` runtime. `recipes/ports/lancommander` only bundles `libtheoradec.so.1` for aarch64 (needed by the runtime on AmberELEC) and copies the shared on-screen keyboard (`recipes/templates/includes/launcher/osk.lua`). It tracks [LANCommander/LANCommander](https://github.com/LANCommander/LANCommander) releases for the server version it was tested with.
