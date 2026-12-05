@@ -1,0 +1,17 @@
+{
+  "recipe_version": 1,
+  "name": "drop.zip",
+  "port_json": "new_ports/drop/drop/drop/port.json",
+  "source": {
+    "date_updated": "",
+    "port_exe": "drop-pm",
+    "port_build": "cargo build --release --locked --manifest-path drop-pm/Cargo.toml",
+    "port_checksum": "",
+    "port_url": "Drop-OSS/drop",
+    "port_download": "",
+    "port_version": ""
+  },
+  "includes": [
+    "launcher/osk.lua"
+  ]
+}

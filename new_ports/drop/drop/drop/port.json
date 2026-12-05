@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "drop.zip",
+  "items": [
+    "Drop.sh",
+    "drop"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Drop Client",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "A client for Drop, a self-hosted, open-source game distribution platform. Sign in to your Drop server with a code and browse your game library.",
+    "desc_md": null,
+    "inst": "Ready to run. Needs a Drop server on your network. Installing and playing games is not available yet.",
+    "inst_md": null,
+    "genres": [
+      "other"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": ""
+  }
+}
