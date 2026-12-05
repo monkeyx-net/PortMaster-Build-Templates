@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "name": "lancommander.zip",
+  "items": [
+    "LANCommander.sh",
+    "lancommander"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "LANCommander Launcher",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "The client for LANCommander, a self-hosted digital game distribution platform for LAN parties and home servers. Sign in to a LANCommander server and browse its game library.",
+    "desc_md": null,
+    "inst": "Ready to run. Needs a LANCommander server on your network.",
+    "inst_md": null,
+    "genres": [
+      "other"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": true,
+    "runtime": [
+      "weston_pkg_0.2.squashfs"
+    ],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}

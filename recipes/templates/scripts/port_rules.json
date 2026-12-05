@@ -45,7 +45,8 @@
     "vorbisfile": "libvorbis", "vorbisenc": "libvorbis", "vorbis": "libvorbis", "ogg": "libogg",
     "zip": "libzip", "opus": "opus", "opusfile": "opusfile",
     "sndfile": "libsndfile", "instpatch": "libinstpatch", "gobject": "glib", "gmodule": "glib",
-    "gio": "glib", "modplug": "libmodplug", "lego1": "isle-portable"
+    "gio": "glib", "modplug": "libmodplug", "lego1": "isle-portable",
+    "e_sqlite3": "sqlitepclraw"
   },
   "_license_urls": "License name -> upstream license file, fetched by check_port.sh --fix-license into licenses/LICENSE.<name>.txt. Matched like license names (lib component starts with the name, through license_aliases).",
   "license_urls": {
@@ -90,8 +91,8 @@
     "jack": "https://raw.githubusercontent.com/jackaudio/jack2/develop/COPYING",
     "dbus": "https://gitlab.freedesktop.org/dbus/dbus/-/raw/main/COPYING"
   },
-  "_dlopen_libs": "Bundled libs no port binary NEEDs but something else loads, so check_port.sh does not report them as unused. libtheoradec: the love_11.5 runtime (Love2D launcher/extract) needs it on AmberELEC.",
-  "dlopen_libs": ["^libtheoradec\\.so"],
+  "_dlopen_libs": "Bundled libs no port binary NEEDs but something else loads, so check_port.sh does not report them as unused. libtheoradec: the love_11.5 runtime (Love2D launcher/extract) needs it on AmberELEC. libSkiaSharp/libHarfBuzzSharp/libe_sqlite3: P/Invoked by .NET single-file apps (lancommander).",
+  "dlopen_libs": ["^libtheoradec\\.so", "^libSkiaSharp\\.so", "^libHarfBuzzSharp\\.so", "^libe_sqlite3\\.so"],
   "_cfw_provided": "NEEDED entries a port can expect the CFW to provide.",
   "cfw_provided": [
     "^libc\\.so", "^libm\\.so", "^libdl\\.so", "^libpthread\\.so", "^librt\\.so", "^ld-linux",

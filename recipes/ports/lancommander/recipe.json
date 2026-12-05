@@ -1,0 +1,14 @@
+{
+  "recipe_version": 1,
+  "name": "lancommander.zip",
+  "port_json": "new_ports/lancommander/lancommander/lancommander/port.json",
+  "source": {
+    "date_updated": "2026-11-26",
+    "port_exe": "lancommander",
+    "port_build": "dotnet publish LANCommander.Launcher/LANCommander.Launcher.csproj -c Release -r linux-arm64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:InvariantGlobalization=true -p:DebugType=none -o publish",
+    "port_checksum": "",
+    "port_url": "LANCommander/LANCommander",
+    "port_download": "https://github.com/LANCommander/LANCommander/archive/refs/tags/v2.2.1.tar.gz",
+    "port_version": "v2.2.1"
+  }
+}
