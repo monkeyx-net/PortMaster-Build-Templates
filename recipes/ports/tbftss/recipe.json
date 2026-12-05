@@ -1,0 +1,21 @@
+{
+  "recipe_version": 1,
+  "name": "tbftss.zip",
+  "port_json": "new_ports/tbftss/tbftss/tbftss/port.json",
+  "source": {
+    "date_updated": "2026-12-05",
+    "port_exe": "tbftss",
+    "port_build": "make DATA_DIR=. tbftss",
+    "port_checksum": "b1c85db6f286d8b16a7be227007f6ed56dc2e47b36b7daeb4fba78f64cb6f541",
+    "port_url": "stephenjsweeney/tbftss",
+    "port_download": "https://github.com/stephenjsweeney/tbftss/archive/refs/tags/v1.5.1.tar.gz",
+    "port_version": "v1.5.1"
+  },
+  "screenshot": {
+    "delay": 8
+  },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ]
+}
