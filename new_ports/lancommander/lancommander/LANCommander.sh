@@ -20,7 +20,7 @@ get_controls
 GAMEBINARY=lancommander
 GAMEDIR=/$directory/ports/lancommander
 HANDOFF="$GAMEDIR/Data/handoff.txt"
-> "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
+: > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
 cd $GAMEDIR
 chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
