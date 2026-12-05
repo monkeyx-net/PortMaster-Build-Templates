@@ -1,0 +1,21 @@
+{
+  "recipe_version": 1,
+  "name": "tbftss.zip",
+  "port_json": "new_ports/tbftss/tbftss/tbftss/port.json",
+  "source": {
+    "date_updated": "",
+    "port_exe": "tbftss",
+    "port_build": "make DATA_DIR=. tbftss",
+    "port_checksum": "",
+    "port_url": "stephenjsweeney/tbftss",
+    "port_download": "",
+    "port_version": ""
+  },
+  "screenshot": {
+    "delay": 8
+  },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ]
+}

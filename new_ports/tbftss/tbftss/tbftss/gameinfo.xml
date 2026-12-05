@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./The Battle for the Solar System.sh</path>
+    <name>The Battle for the Solar System</name>
+    <desc>The Pandoran War: a 2D mission-based space shooter. Fly fighters for the Confederation across a campaign of star systems, with dogfights, escorts, capital ship battles and challenges.</desc>
+    <releasedate>20160812T000000</releasedate>
+    <developer>Parallel Realities</developer>
+    <publisher>Parallel Realities</publisher>
+    <genre>Action</genre>
+    <image>./tbftss/cover.png</image>
+  </game>
+</gameList>

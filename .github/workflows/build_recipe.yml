@@ -43,6 +43,7 @@ on:
           - 'spaghettikart'
           - 'starship'
           - 'stuntcarracer'
+          - 'tbftss'
           - 'thelegendofedgar'
           # recipe-list-end
       more_recipes:

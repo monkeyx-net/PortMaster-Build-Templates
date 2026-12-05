@@ -1,0 +1,24 @@
+{
+  "version": 4,
+  "name": "tbftss.zip",
+  "items": ["The Battle for the Solar System.sh", "tbftss"],
+  "items_opt": [],
+  "attr": {
+    "title": "The Battle for the Solar System",
+    "porter": ["monkeyx-net"],
+    "desc": "The Pandoran War: a 2D mission-based space shooter. Fly fighters for the Confederation across a campaign of star systems, with dogfights, escorts, capital ship battles and challenges.",
+    "desc_md": null,
+    "inst": "Ready to play",
+    "inst_md": null,
+    "genres": ["action"],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": ["aarch64", "x86_64"],
+    "min_glibc": ""
+  }
+}
