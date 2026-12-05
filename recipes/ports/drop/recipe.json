@@ -3,13 +3,13 @@
   "name": "drop.zip",
   "port_json": "new_ports/drop/drop/drop/port.json",
   "source": {
-    "date_updated": "",
+    "date_updated": "2026-12-05",
     "port_exe": "drop-pm",
     "port_build": "cargo build --release --locked --manifest-path drop-pm/Cargo.toml",
-    "port_checksum": "",
+    "port_checksum": "00079cbb1deef5dfcdcfcb95f5b0070677d68e2eee6b60bdd0f9691208934e01",
     "port_url": "Drop-OSS/drop",
-    "port_download": "",
-    "port_version": ""
+    "port_download": "https://github.com/Drop-OSS/drop/archive/refs/tags/v0.4.0-rc-6.tar.gz",
+    "port_version": "v0.4.0-rc-6"
   },
   "includes": [
     "launcher/osk.lua"
