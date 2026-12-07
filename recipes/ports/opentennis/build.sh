@@ -52,6 +52,9 @@ patch -p1 --forward < "${RECIPE_DIR}/loading-screen.patch"
 # The European disc's 50 Hz shot tables are re-solved for 60 Hz at every match start (minutes on RK3326):
 # kept in cache/traj60/ so each character pays it once.
 patch -p1 --forward < "${RECIPE_DIR}/traj-cache.patch"
+# HST_FPS log: the game's memory and the system's available memory every 5 s and per match-loading step (1 GB devices
+# run out of memory while a match loads).
+patch -p1 --forward < "${RECIPE_DIR}/memory-log.patch"
 
 # Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
 # audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,
