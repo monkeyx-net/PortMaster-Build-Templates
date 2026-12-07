@@ -3,12 +3,12 @@
   "name": "opentennis.zip",
   "port_json": "new_ports/opentennis/opentennis/opentennis/port.json",
   "source": {
-    "date_updated": "2026-12-05",
+    "date_updated": "2026-12-07",
     "port_exe": "opentennis",
     "port_build": "cargo build --release --locked -p hst --features ship",
-    "port_checksum": "bee28ebee3f6f23f12084759570b62b970cc8762f54f1aafa61c12ed7419ef66",
+    "port_checksum": "2996bc45761e77f4bdc649c85d29abec6ac6b46bb0cb949439be7a458eaff717",
     "port_url": "FIZL0/opentennis",
-    "port_download": "https://github.com/FIZL0/opentennis/archive/refs/tags/v2.0.1.tar.gz",
-    "port_version": "v2.0.1"
+    "port_download": "https://github.com/FIZL0/opentennis/archive/refs/tags/v2.2.0.tar.gz",
+    "port_version": "v2.2.0"
   }
 }
