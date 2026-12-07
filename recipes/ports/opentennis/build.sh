@@ -116,9 +116,9 @@ cp "target/aarch64-unknown-linux-gnu/release/hst" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}" || true
 
 mkdir -p "dist/libs.${ARCH}"
+# the builder image's own copy (built without cairo), not Ubuntu's
 for file in "${FILES[@]}"; do
-  path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
-  cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
+  cp -L "/usr/lib/${ARCH}-linux-gnu/${file}" "dist/libs.${ARCH}/" || { echo "Error: ${file} not found"; exit 1; }
 done
 
 tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C dist .
