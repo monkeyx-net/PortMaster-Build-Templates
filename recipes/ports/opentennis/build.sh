@@ -65,13 +65,16 @@ sed -i 's|^wgpu = { version = "30", features = \["gles"\] }$|wgpu = { version = 
 grep -q 'features = \["gles", "wgsl"\]' crates/hst-base/Cargo.toml \
   && ! sed -n '/^\[dependencies.wgpu\]/,/^$/p' third_party/bevy_render/Cargo.toml | grep -q '"vulkan"' \
   || { echo "Error: wgpu gles-only patch did not apply"; exit 1; }
-# Menu art rasterised at 2x the disc's resolution instead of 4x (still above a 480p screen): ~75% less RAM for the
-# menu sheets and 4x less work building them. Fewer character-select previews kept loaded (48 PNGs of 384x480 + 6
-# models allowed, ~35 MB).
-sed -i 's/^pub const K: u32 = 4;/pub const K: u32 = 2;/' crates/hst-play/src/play/menu_art.rs
+# Upstream's phone memory limits, also on ARM Linux handhelds: the menus' letter sheet at half scale (its baked
+# letters-k2 sheet: ~12 MB of GPU memory with its levels instead of ~50) and texture-pack/mod textures capped at
+# 512 px. (Changing menu_art's K instead breaks the baked sheets: "baked letter sheet is stale".)
+sed -i 's/cfg!(any(target_os = "ios", target_os = "android"))/cfg!(any(target_os = "ios", target_os = "android", all(target_os = "linux", target_arch = "aarch64")))/' crates/hst-base/src/textures.rs
+[[ $(grep -c 'all(target_os = "linux", target_arch = "aarch64")))' crates/hst-base/src/textures.rs) == 2 ]] \
+  || { echo "Error: low memory patch did not apply"; exit 1; }
+# Fewer character-select previews kept loaded (48 PNGs of 384x480 + 6 models allowed, ~35 MB)
 sed -i 's/^const KEEP_MODELS: usize = 6;/const KEEP_MODELS: usize = 3;/; s/^const KEEP_PNGS: usize = 48;/const KEEP_PNGS: usize = 12;/' crates/hst/src/play/main_menu/previews.rs
-grep -q '^pub const K: u32 = 2;' crates/hst-play/src/play/menu_art.rs && [[ $(grep -cE '^const KEEP_(MODELS|PNGS): usize = (3|12);' crates/hst/src/play/main_menu/previews.rs) == 2 ]] \
-  || { echo "Error: menu memory patch did not apply"; exit 1; }
+[[ $(grep -cE '^const KEEP_(MODELS|PNGS): usize = (3|12);' crates/hst/src/play/main_menu/previews.rs) == 2 ]] \
+  || { echo "Error: preview cache patch did not apply"; exit 1; }
 # The dropped features leave crates (bevy_gltf, ktx2, ogg/lewton, ruzstd, sysinfo) that Cargo.lock still lists, which
 # --locked rejects: let cargo prune them first (it only removes entries, no version changes).
 cargo metadata --format-version 1 > /dev/null
