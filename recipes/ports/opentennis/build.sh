@@ -49,6 +49,9 @@ patch -p1 --forward < "${RECIPE_DIR}/shadow-maps.patch"
 # The loading screen waits for render frames under 100 ms or 600 frames (10 s at 60 fps, 90 s at RK3326's 7 fps):
 # also down after 10 s of real time.
 patch -p1 --forward < "${RECIPE_DIR}/loading-screen.patch"
+# The European disc's 50 Hz shot tables are re-solved for 60 Hz at every match start (minutes on RK3326):
+# kept in cache/traj60/ so each character pays it once.
+patch -p1 --forward < "${RECIPE_DIR}/traj-cache.patch"
 
 # Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
 # audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,
