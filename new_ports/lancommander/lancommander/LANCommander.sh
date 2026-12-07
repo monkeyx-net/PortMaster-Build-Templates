@@ -33,8 +33,9 @@ while true; do
 
   source "$PLAY"
   cd "$GAME_DIR" || continue
-  # keeps the server's play session alive while the game runs
-  $LOVE_RUN "$GAMEDIR/launcher" "$GAMEDIR" --keepalive &
+  # keeps the server's play session alive while the game runs. SDL would turn the kill below into
+  # a quit event that the busy keepalive never reads, leaving it (and the session) running
+  SDL_NO_SIGNAL_HANDLERS=1 $LOVE_RUN "$GAMEDIR/launcher" "$GAMEDIR" --keepalive &
   keepalive_pid=$!
   chmod +x "$GAME_EXE"
   # The game reads the gamepad itself; gptokeyb only provides the exit hotkey
