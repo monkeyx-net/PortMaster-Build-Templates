@@ -1,8 +1,8 @@
 # check_port: epiphany
 
-`check_port.sh epiphany --test` on 2026-12-02 21:04, commit b4c228727.
+`check_port.sh epiphany --fix --fix-license` on 2026-12-07 17:21, commit 3f38efe.
 
-**Result: dry run, changes: none; 0 error(s) left, 1 warning(s)**
+**Result: ok, 1 warning(s)**
 
 ## Warnings
 
