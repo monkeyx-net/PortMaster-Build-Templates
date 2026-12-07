@@ -10,5 +10,11 @@
     "port_url": "FIZL0/opentennis",
     "port_download": "https://github.com/FIZL0/opentennis/archive/refs/tags/v2.2.0.tar.gz",
     "port_version": "v2.2.0"
-  }
+  },
+  "controls": "launcher/controls.png",
+  "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua"
+  ]
 }

@@ -6,6 +6,11 @@ PORT_FOLDER="$1"
 PORT_BUILD="$2"
 PORT_EXE="$3"
 ARCH="$4"
+# The Love2D launcher needs libtheoradec, which AmberELEC (aarch64 only) lacks
+FILES=()
+[[ ${ARCH} == "aarch64" ]] && FILES=(
+  "libtheoradec.so.1"
+)
 
 # aarch64 only: upstream compiles wgpu's GL ES backend (the one Mali devices need) for
 # aarch64 Linux alone. The workflow wants an x86_64 tarball, so it gets an empty one.
@@ -109,6 +114,12 @@ ${PORT_BUILD} --target aarch64-unknown-linux-gnu
 
 cp "target/aarch64-unknown-linux-gnu/release/hst" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}" || true
+
+mkdir -p "dist/libs.${ARCH}"
+for file in "${FILES[@]}"; do
+  path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
+  cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
+done
 
 tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C dist .
 ls -lha dist

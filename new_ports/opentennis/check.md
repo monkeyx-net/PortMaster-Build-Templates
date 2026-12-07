@@ -1,8 +1,12 @@
 # check_port: opentennis
 
-`check_port.sh opentennis` on 2026-12-07 20:35, commit 51400083c.
+`check_port.sh opentennis` on 2026-12-07 20:40, commit 3c43f5bf0.
 
-**Result: ok, 1 warning(s)**
+**Result: 1 error(s), 1 warning(s)**
+
+## Errors
+
+- OpenTennis.sh runs Love2D (love_11.5) but libs.aarch64/libtheoradec.so.1 is missing (AmberELEC lacks it): add it to FILES for aarch64 in build.sh and copy it from /usr/lib/aarch64-linux-gnu
 
 ## Warnings
 

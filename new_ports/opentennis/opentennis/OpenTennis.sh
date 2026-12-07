@@ -42,6 +42,16 @@ if [ ! -f "$GAMEDIR/settings.txt" ] && [ "${DEVICE_RAM:-2}" -le 1 ]; then
   cp "$GAMEDIR/settings-1gb.txt" "$GAMEDIR/settings.txt"
 fi
 
+# Launcher (Love2D): frame rate and vsync (kept in settings.txt), the controls image, Play
+export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
+rm -f "$GAMEDIR/launch.cfg"
+source $controlfolder/runtimes/"love_11.5"/love.txt
+$LOVE_RUN "$GAMEDIR/launcher" "$GAMEDIR/settings.txt" "$GAMEDIR/launch.cfg"
+if ! grep -qx "LAUNCHER_PLAY=1" "$GAMEDIR/launch.cfg" 2>/dev/null; then
+  pm_finish
+  exit 0
+fi
+
 # 1 GB devices (RK3326, H700): don't precompile every recorded shader pipeline in the menu (~1 s each on a Mali-G31
 # with no GL shader cache: 35 s+ per launch); they compile as the match first needs them
 [ "${DEVICE_RAM:-2}" -le 1 ] && export HST_PREWARM=0

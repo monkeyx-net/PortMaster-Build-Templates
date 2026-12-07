@@ -6,7 +6,7 @@ No game data is included. You need a disc image (`.iso`, not `.chd`) made from y
 
 ### Performance
 
-This is a demanding game for handhelds. On 1 GB devices (RK3326, H700) it runs at about 12–15 fps; the first start sets the lowest graphics with a 30 fps limit (`settings-1gb.txt`). Don't lower Graphics → Mesh below 100% there: it keeps a second copy of the characters in memory, and with 1 GB a match then takes minutes to load. Delete `settings.txt` to get these defaults back.
+This is a demanding game for handhelds. On 1 GB devices (RK3326, H700) it runs at about 12–15 fps; the first start sets the lowest graphics with a 30 fps limit (`settings-1gb.txt`). Don't lower Graphics → Mesh below 100% there: it keeps a second copy of the characters in memory, and with 1 GB a match then takes minutes to load. Delete `settings.txt` to get these defaults back. Before the game starts, a menu sets the frame rate (30 or 60 fps) and VSync and shows the controls; the other graphics options are in the game's own Settings.
 
 With the European disc, the first match with each character takes a few minutes to start on these devices: its shot tables are converted for 60 Hz once and kept in `cache/traj60/`, so later matches start quickly.
 
@@ -14,15 +14,16 @@ With the European disc, the first match with each character takes a few minutes 
 
 | Button | Action |
 |--|--|
-| D-Pad / Left Stick | Move |
-| Bottom face button (B on Anbernic) | Topspin, serve |
-| Right face button (A on Anbernic) | Slice, serve |
-| Top face button (X on Anbernic) | Lob |
-| Right Stick (flick) | Emotes |
-| Select | Behind-the-player camera; swap hand at character select |
+| B | Topspin |
+| A | Slice |
+| X | Lob |
 | Start | Pause |
+| Select | Rear camera |
+| D-pad | Move |
+| Left stick | Move |
+| Right stick | Emotes (flick) |
 
-Buttons can be remapped in the game's settings.
+Button names are as on Anbernic devices: B is the bottom face button, A the right one, X the top one. B or A serves. Select switches to the camera behind your player, and swaps the hand at character select. Buttons can be remapped in the game's settings.
 
 ## Compile
 
