@@ -13,12 +13,12 @@ A settings launcher opens before the game: renderer, island detail and textures,
 
 | Button | Action |
 |--|--|
-| D-pad | Move |
-| Left stick | Cursor |
+| Left stick | Walk / drive |
 | Right stick | Cursor |
+| D-pad | Cursor |
 | A | Click |
-| B | Skip (Space) |
 | R2 | Click |
+| B | Skip (Space) |
 | Select | Menu (Esc) |
 | Start | Pause |
 

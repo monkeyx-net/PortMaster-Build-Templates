@@ -270,6 +270,12 @@ local function extract_buttons_from_file(readme_path)
         return nil, "Could not open README file: " .. readme_path
     end
 
+    -- D-pad and stick rows replace the template's direction-only D-Pad / Analog lines
+    local directional = {
+        dpad = "DPAD", leftstick = "LSTICK", leftanalog = "LSTICK", lstick = "LSTICK",
+        rightstick = "RSTICK", rightanalog = "RSTICK", rstick = "RSTICK",
+    }
+
     for line in handle:lines() do
         local button, action = line:match("^|%s*([A-Za-z0-9]+)%s*|%s*([^|]+)%s*|")
         if button and action then
@@ -277,6 +283,11 @@ local function extract_buttons_from_file(readme_path)
             if button_mapping[button] then
                 button_mapping[button] = trim(action)
             end
+        end
+        local name, act = line:match("^|%s*([^|]-)%s*|%s*([^|]+)%s*|")
+        local key = name and directional[name:lower():gsub("[%s%-]", "")]
+        if key then
+            button_mapping[key] = trim(act)
         end
     end
     handle:close()
@@ -423,6 +434,15 @@ function M.run(arg_table)
         content = replace_all_literal(content, "ZSTART", start_value)
     end
     content = replace_all_literal(content, "ZTITLE", title)
+
+    -- (the direction placeholders may already be filled from the .gptk, so match the line prefix)
+    if button_mapping.DPAD then
+        content = content:gsub(">D%-Pad : [^<]*<", (escape_replacement(">D-Pad : " .. button_mapping.DPAD .. "<")))
+    end
+    if button_mapping.LSTICK or button_mapping.RSTICK then
+        content = content:gsub(">Analog: [^<]*<", (escape_replacement(">L-Stick: " .. (button_mapping.LSTICK or "n/a")
+            .. ", R-Stick: " .. (button_mapping.RSTICK or "n/a") .. "<")))
+    end
 
     local dpad_defaults = {ZUP = "Up", ZDOWN = "Down", ZLEFT = "Left", ZRIGHT = "Right"}
     for placeholder, default in pairs(dpad_defaults) do
