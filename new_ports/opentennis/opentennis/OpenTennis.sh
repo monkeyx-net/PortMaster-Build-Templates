@@ -44,6 +44,8 @@ fi
 
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
+# glibc keeps a malloc arena per thread and rarely gives freed memory back; two arenas keep the game's RAM lower
+export MALLOC_ARENA_MAX=2
 # ~43 ms audio periods: at upstream's 512 frames ALSA underruns on slow handhelds and AmberELEC's can't recover
 export AUDIO_FRAMES=2048
 # Without a udev daemon SDL finds no pads unless it scans /dev/input itself.

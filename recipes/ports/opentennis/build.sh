@@ -43,18 +43,55 @@ patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
 # Fewer bind groups made per frame (CPU-bound on RK3326): mesh bind groups reused while their buffers are the same
 # (426 a frame were made again), and the clouds' materials only changed when their colour does (52 a frame).
 patch -p1 --forward < "${RECIPE_DIR}/bind-groups.patch"
+# With shadows off, bevy still makes a 1024² x6 point-light cube (the game has no point lights) and a 2048² x2 sun
+# map: ~56 MiB of depth textures, system RAM on Mali. Made 1x1 while nothing casts into them.
+patch -p1 --forward < "${RECIPE_DIR}/shadow-maps.patch"
+
+# Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
+# audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,
+# sysinfo, default font, vorbis, mesh/sprite picking or HDR images; fewer plugins and LUT uploads at startup.
+perl -0pi -e 's/(bevy = \{ version = "0\.20\.1", default-features = false, features = \[).*?(\] \})/$1
+    "async_executor", "bevy_asset", "bevy_log", "bevy_state", "reflect_auto_register", "std", "bevy_winit",
+    "bevy_clipboard", "multi_threaded", "webgl2", "x11", "wayland", "custom_cursor", "bevy_render",
+    "bevy_core_pipeline", "bevy_post_process", "bevy_pbr", "bevy_light", "bevy_mikktspace", "morph", "bevy_camera",
+    "bevy_color", "bevy_image", "bevy_mesh", "bevy_shader", "bevy_material", "bevy_text", "bevy_window", "png",
+    "bevy_sprite", "bevy_sprite_render", "bevy_ui", "bevy_ui_render", "bevy_input_focus", "bevy_ui_widgets",
+    "bevy_picking", "ui_picking", "bevy_audio", "gamepad",
+$2/s' Cargo.toml
+grep -q '"ui_picking", "bevy_audio", "gamepad",' Cargo.toml || { echo "Error: bevy features patch did not apply"; exit 1; }
+# Only wgpu's GL ES backend is used (the launcher sets WGPU_BACKEND=gl): leave Vulkan out
+sed -i '/^\[dependencies.wgpu\]/,/^$/{/^ *"vulkan",$/d}' third_party/bevy_render/Cargo.toml
+sed -i 's|^wgpu = { version = "30", features = \["gles"\] }$|wgpu = { version = "30", default-features = false, features = ["gles", "wgsl"] }|' crates/hst-base/Cargo.toml
+grep -q 'features = \["gles", "wgsl"\]' crates/hst-base/Cargo.toml \
+  && ! sed -n '/^\[dependencies.wgpu\]/,/^$/p' third_party/bevy_render/Cargo.toml | grep -q '"vulkan"' \
+  || { echo "Error: wgpu gles-only patch did not apply"; exit 1; }
+# Menu art rasterised at 2x the disc's resolution instead of 4x (still above a 480p screen): ~75% less RAM for the
+# menu sheets and 4x less work building them. Fewer character-select previews kept loaded (48 PNGs of 384x480 + 6
+# models allowed, ~35 MB).
+sed -i 's/^pub const K: u32 = 4;/pub const K: u32 = 2;/' crates/hst-play/src/play/menu_art.rs
+sed -i 's/^const KEEP_MODELS: usize = 6;/const KEEP_MODELS: usize = 3;/; s/^const KEEP_PNGS: usize = 48;/const KEEP_PNGS: usize = 12;/' crates/hst/src/play/main_menu/previews.rs
+grep -q '^pub const K: u32 = 2;' crates/hst-play/src/play/menu_art.rs && [[ $(grep -cE '^const KEEP_(MODELS|PNGS): usize = (3|12);' crates/hst/src/play/main_menu/previews.rs) == 2 ]] \
+  || { echo "Error: menu memory patch did not apply"; exit 1; }
+# The dropped features leave crates (bevy_gltf, ktx2, ogg/lewton, ruzstd, sysinfo) that Cargo.lock still lists, which
+# --locked rejects: let cargo prune them first (it only removes entries, no version changes).
+cargo metadata --format-version 1 > /dev/null
 
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
 # optimisation in one codegen unit, and abort on panic (no unwind tables), shrink it.
 export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_PANIC=abort
 # Scheduled for the in-order Cortex-A35/A53 cores (RK3326, H700), where the render thread is CPU-bound; ARMv8.0+CRC,
 # which every aarch64 PortMaster device has. Rust never fuses float ops, so the sim stays bit-exact for netplay.
-export RUSTFLAGS="-C target-cpu=cortex-a53"
+# - relocation-model=static: a non-PIE executable, without PIE's 7.6 MB of load-time relocations (318k) and the
+#   3.7 MB of pages they dirty in every run
+# - -outline-atomics: the A35 has no LSE, so inline the LL/SC atomics instead of a run-time check and call each
+# - force-unwind-tables=no: nothing unwinds with panic=abort (~7 MB of tables)
+# --target keeps these flags off the proc-macros, which are shared libraries built for the host.
+export RUSTFLAGS="-C target-cpu=cortex-a53 -C relocation-model=static -C target-feature=-outline-atomics -C force-unwind-tables=no"
 
 cargo --version
-${PORT_BUILD}
+${PORT_BUILD} --target aarch64-unknown-linux-gnu
 
-cp "target/release/hst" "dist/${PORT_EXE}.${ARCH}"
+cp "target/aarch64-unknown-linux-gnu/release/hst" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}" || true
 
 tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C dist .
