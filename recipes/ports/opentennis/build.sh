@@ -55,6 +55,10 @@ patch -p1 --forward < "${RECIPE_DIR}/traj-cache.patch"
 # HST_FPS log: the game's memory and the system's available memory every 5 s and per match-loading step (1 GB devices
 # run out of memory while a match loads).
 patch -p1 --forward < "${RECIPE_DIR}/memory-log.patch"
+# 1 GB devices run out of memory while a match loads (RGB30 on ArkOS: ~400 MB free beside EmulationStation and
+# fluidsynth): menu and result art redrawn at 2x the disc's instead of 4x (still sharp at 4K; the match's art step
+# took +46 MB, now +8 MB), and freed memory handed back to the system at each menu/match switch.
+patch -p1 --forward < "${RECIPE_DIR}/low-memory.patch"
 
 # Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
 # audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,
@@ -75,8 +79,8 @@ grep -q 'features = \["gles", "wgsl"\]' crates/hst-base/Cargo.toml \
   && ! sed -n '/^\[dependencies.wgpu\]/,/^$/p' third_party/bevy_render/Cargo.toml | grep -q '"vulkan"' \
   || { echo "Error: wgpu gles-only patch did not apply"; exit 1; }
 # Upstream's phone memory limits, also on ARM Linux handhelds: the menus' letter sheet at half scale (its baked
-# letters-k2 sheet: ~12 MB of GPU memory with its levels instead of ~50) and texture-pack/mod textures capped at
-# 512 px. (Changing menu_art's K instead breaks the baked sheets: "baked letter sheet is stale".)
+# letters-k2 sheet: ~12 MB of GPU memory with its levels instead of ~50; low-memory.patch now picks it on every
+# PortMaster device) and texture-pack/mod textures capped at 512 px.
 sed -i 's/cfg!(any(target_os = "ios", target_os = "android"))/cfg!(any(target_os = "ios", target_os = "android", all(target_os = "linux", target_arch = "aarch64")))/' crates/hst-base/src/textures.rs
 [[ $(grep -c 'all(target_os = "linux", target_arch = "aarch64")))' crates/hst-base/src/textures.rs) == 2 ]] \
   || { echo "Error: low memory patch did not apply"; exit 1; }
