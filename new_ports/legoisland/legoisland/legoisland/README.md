@@ -1,13 +1,24 @@
-## Information
+## Notes
+
+### Information
+
 LEGO Island, portable ([isle-portable](https://github.com/isledecomp/isle-portable)) is a platform-independent version of LEGO Island (v1.1, English) built from the [isledecomp](https://github.com/isledecomp/isle) decompilation.
 
-## Installation
+### Installation
+
 You need your own copy of the LEGO Island CD (v1.1, English).
 
 Copy the whole CD into `ports/legoisland/LEGO`, so that it contains the CD's `LEGO` and `DATA` folders. A smaller copy works too: put the CD's `LEGO/SCRIPTS` folder and its `DATA/DISK/LEGO/DATA` folder into `ports/legoisland/LEGO` (about 450 MB). Saves go to `ports/legoisland/saves`. Logs are written to `ports/legoisland/log.txt`; please include it when reporting an issue.
 
-## Launcher
+### Launcher
+
 A settings launcher opens before the game: renderer, island detail and textures, frame rate limit, transitions, cursor speed, music and the third-person camera extension. Choose Play, or wait for it to start the game. Try OpenGL ES 2 or Software if the picture is wrong.
+
+### Thanks
+
+- The isledecomp team for the decompilation and isle-portable
+- Mindscape and LEGO Media for the game
+- Port by monkeyx
 
 ## Controls
 
@@ -21,11 +32,6 @@ A settings launcher opens before the game: renderer, island detail and textures,
 | B | Skip (Space) |
 | Select | Menu (Esc) |
 | Start | Pause |
-
-## Thanks
-- The isledecomp team for the decompilation and isle-portable
-- Mindscape and LEGO Media for the game
-- Port by monkeyx
 
 ## Compile
 
