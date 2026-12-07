@@ -1,6 +1,6 @@
 # check_port: opentennis
 
-`check_port.sh opentennis` on 2026-12-07 19:27, commit badc04b46.
+`check_port.sh opentennis --fix --fix-license` on 2026-12-07 19:55, commit 4f9f3a3.
 
 **Result: ok, 1 warning(s)**
 
