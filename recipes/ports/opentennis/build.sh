@@ -64,6 +64,9 @@ patch -p1 --forward < "${RECIPE_DIR}/memory-log.patch"
 # fluidsynth): menu and result art redrawn at 2x the disc's instead of 4x (still sharp at 4K; the match's art step
 # took +46 MB, now +8 MB), and freed memory handed back to the system at each menu/match switch.
 patch -p1 --forward < "${RECIPE_DIR}/low-memory.patch"
+# Render thread CPU-bound in the Mali driver (~0.13 ms per draw on RK3566): effect parts hidden with their effect
+# instead of drawn shrunk to a point (~60 draws), and with Court Life off a third of the 48 clouds (64 fewer draws).
+patch -p1 --forward < "${RECIPE_DIR}/fewer-draws.patch"
 
 # Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
 # audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,

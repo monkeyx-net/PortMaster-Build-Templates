@@ -1,0 +1,37 @@
+--- a/crates/hst-base/src/effects.rs
++++ b/crates/hst-base/src/effects.rs
+@@ -142,8 +142,10 @@
+         // culled by bounds that follow its joints (B345, `cull.rs`)
+         let part = commands.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(material), skin.clone(), Transform::default(), crate::cull::Cullable)).id();
+         if morphed {
+-            // always drawn (when in view), collapsed while hidden (`Collapse`)
+-            commands.entity(part).insert((cpu_morph(&mesh, root, meshes), Visibility::Visible));
++            // PortMaster: hidden with its effect like the other parts. It was always drawn (collapsed while hidden) for
++            // Bevy's GPU morphs (B253), but `cpu_morph` takes the mesh's targets off on every platform: ~60 draws of
++            // nothing a frame, on handhelds whose Mali driver spends ~0.13 ms of CPU on each
++            commands.entity(part).insert(cpu_morph(&mesh, root, meshes));
+         }
+         commands.entity(holder).add_child(part);
+     }
+--- a/crates/hst/src/main.rs
++++ b/crates/hst/src/main.rs
+@@ -1591,6 +1591,7 @@
+     mut views: Query<(Entity, &CloudView, &mut Transform, &Children)>,
+     parts: Query<&MeshMaterial3d<gs::GsMaterial>>,
+     mut materials: ResMut<Assets<gs::GsMaterial>>,
++    graphics: Option<Res<hst_base::graphics::Graphics>>,
+ ) {
+     let (Some(sky), Ok(camera)) = (sky.as_mut(), camera.single()) else { return };
+     let today = weather.map(|w| w.today()).unwrap_or_default();
+@@ -1602,6 +1603,11 @@
+         }
+         let (_, y0, y1, _) = hst_sim::weather::cloud_layout(w, (0, sky.rain));
+         sky.list = hst_sim::clouds::spawn(&draws, sky.models.len(), [y0 * 40.0, y1 * 40.0]);
++        // PortMaster: Court Life off keeps every third cloud (lowest first, so they still spread over the heights).
++        // Each is two draws: all 48 were ~100 of a handheld's ~250 a frame
++        if graphics.as_ref().is_some_and(|g| !g.scenery) {
++            sky.list = std::mem::take(&mut sky.list).into_iter().step_by(3).collect();
++        }
+         for (i, k) in sky.list.iter().enumerate() {
+             let rot = Quat::from_rotation_x(std::f32::consts::PI) * Quat::from_rotation_y(k.yaw);
+             let bases = sky.models[k.model].iter().map(|(_, m)| materials.get(m).map_or(Vec4::ONE, |m| m.uniform.color)).collect();
