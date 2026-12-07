@@ -46,6 +46,9 @@ patch -p1 --forward < "${RECIPE_DIR}/bind-groups.patch"
 # With shadows off, bevy still makes a 1024² x6 point-light cube (the game has no point lights) and a 2048² x2 sun
 # map: ~56 MiB of depth textures, system RAM on Mali. Made 1x1 while nothing casts into them.
 patch -p1 --forward < "${RECIPE_DIR}/shadow-maps.patch"
+# The loading screen waits for render frames under 100 ms or 600 frames (10 s at 60 fps, 90 s at RK3326's 7 fps):
+# also down after 10 s of real time.
+patch -p1 --forward < "${RECIPE_DIR}/loading-screen.patch"
 
 # Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
 # audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,

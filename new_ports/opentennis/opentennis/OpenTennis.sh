@@ -42,6 +42,10 @@ if [ ! -f "$GAMEDIR/settings.txt" ] && [ "${DEVICE_RAM:-2}" -le 1 ]; then
   cp "$GAMEDIR/settings-1gb.txt" "$GAMEDIR/settings.txt"
 fi
 
+# 1 GB devices (RK3326, H700): don't precompile every recorded shader pipeline in the menu (~1 s each on a Mali-G31
+# with no GL shader cache: 35 s+ per launch); they compile as the match first needs them
+[ "${DEVICE_RAM:-2}" -le 1 ] && export HST_PREWARM=0
+
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
 # glibc keeps a malloc arena per thread and rarely gives freed memory back; two arenas keep the game's RAM lower
