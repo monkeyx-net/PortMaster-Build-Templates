@@ -11,7 +11,6 @@ _Last checked: 2026-12-07_
 | -- | animalcrossing | 🟢 | commit:f7fc9a1 | 2026-04-23 | -- |
 | -- | ddnet | 🟢 | 20.2.1 | 2026-11-09 | -- |
 | Defendguin | defendguin | 🔵 | commit:556ad68 | 2026-10-15 | 2026-02-14 |
-| -- | drop | 🟢 | v0.4.0-rc-6 | 2026-12-05 | -- |
 | -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
 | -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
