@@ -556,7 +556,7 @@ index 7487ba3..52e29ba 100644
  #[cfg(not(target_arch = "wasm32"))]
  fn dev_env() {
 -    const KEEP: [&str; 4] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV"];
-+    const KEEP: [&str; 6] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_KMS", "HST_PREWARM"];
++    const KEEP: [&str; 7] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_KMS", "HST_PREWARM", "HST_SCENE_CENSUS"];
      if !cfg!(feature = "ship") {
          return;
      }

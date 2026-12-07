@@ -6,7 +6,7 @@ No game data is included. You need a disc image (`.iso`, not `.chd`) made from y
 
 ### Performance
 
-This is a demanding game for handhelds. On 1 GB devices (RK3326, H700) it runs at about 12–15 fps; the first start sets the lowest graphics with a 30 fps limit (`settings-1gb.txt`). Don't lower Graphics → Mesh below 100% there: it keeps a second copy of the characters in memory, and with 1 GB a match then takes minutes to load. Delete `settings.txt` to get these defaults back. Before the game starts, a menu sets the frame rate (30 or 60 fps) and VSync and shows the controls; the other graphics options are in the game's own Settings.
+This is a demanding game for handhelds. On 1 GB devices (RK3326, H700) it runs at about 12–15 fps; the first start sets the lowest graphics with a 30 fps limit (`settings-1gb.txt`). Don't lower Graphics → Mesh below 100% there: it keeps a second copy of the characters in memory, and with 1 GB a match then takes minutes to load. Delete `settings.txt` to get these defaults back. Before the game starts, a menu sets the frame rate (30 or 60 fps) and VSync and shows the controls; the other graphics options are in the game's own Settings. The game is limited by the CPU: where your system has a performance (maximum clock) setting, it helps by about 15% (RGB30: 24 to 28 fps).
 
 With the European disc, the first match with each character takes a few minutes to start on these devices: its shot tables are converted for 60 Hz once and kept in `cache/traj60/`, so later matches start quickly.
 
