@@ -1,0 +1,81 @@
+--- a/crates/hst-play/src/mode.rs
++++ b/crates/hst-play/src/mode.rs
+@@ -383,6 +383,7 @@
+         world.resource_mut::<Base>().resources.insert(id);
+     }
+     teardown(world);
++    trim();
+     // the plugins build into the real world with empty schedules, as Bevy's own `SubApp::run_as_app`
+     let schedules = world.remove_resource::<Schedules>().expect("schedules");
+     world.insert_resource(Schedules::new());
+@@ -447,6 +448,24 @@
+     done: AtomicBool,
+ }
+ 
++/// glibc keeps what a mode freed (the menu's sheets, a start's decode buffers) in its heap for later; on a 1 GB
++/// handheld the next mode's start then runs the system out of memory. Hand it back at each switch.
++fn trim() {
++    #[cfg(all(target_os = "linux", target_env = "gnu"))]
++    {
++        unsafe extern "C" {
++            fn malloc_trim(pad: usize) -> i32;
++        }
++        let before = memory_log().then(hst_base::stall::memory);
++        // SAFETY: glibc's own call, no arguments to get wrong
++        unsafe { malloc_trim(0) };
++        if let Some((anon0, _, avail0)) = before {
++            let (anon, _, avail) = hst_base::stall::memory();
++            hst_base::stall::diag!("trim: game {:+} MB own ({anon} MB), system {avail} MB available ({:+})", anon as i64 - anon0 as i64, avail as i64 - avail0 as i64);
++        }
++    }
++}
++
+ /// `HST_FPS` set: log each start step's memory change (Linux).
+ #[cfg(target_os = "linux")]
+ fn memory_log() -> bool {
+@@ -569,6 +588,7 @@
+             }
+         }
+     }
++    trim();
+     info!("started in {} frames, {:.0} ms at {:.2} s", st.frames, st.at.elapsed().as_secs_f32() * 1e3, crate::stall::since_start());
+     world.insert_resource(st.running);
+     for mut l in world.query::<&mut Loading>().iter_mut(world) {
+--- a/crates/hst-play/src/play/menu_art.rs
++++ b/crates/hst-play/src/play/menu_art.rs
+@@ -19,7 +19,7 @@
+ pub static OFF: AtomicBool = AtomicBool::new(false);
+ 
+ /// The rebuilt sheets' scale over the disc's.
+-pub const K: u32 = 4;
++pub const K: u32 = 2;
+ 
+ /// A wall's scale over the disc's tile (the tiled quad divides its stretch by it): `K`, or 1 with `--original`.
+ pub fn wall_k() -> f32 {
+--- a/crates/hst-play/src/play/glyph_sheet.rs
++++ b/crates/hst-play/src/play/glyph_sheet.rs
+@@ -88,10 +88,10 @@
+     handle
+ }
+ 
+-/// The sheet's scale: `K`, or half that where memory is short (B644: 2048 px wide, ~12 MB with its levels instead of
+-/// ~50; the menus' text is at most 2× the disc's on a phone's screen, so it looks the same there).
++/// The sheet's scale: `K` (PortMaster: 2, the low-memory sheet, B644: 2048 px wide, ~12 MB with its levels instead of
++/// ~50; a handheld's screen shows the menus' text at most 2× the disc's, so it looks the same there).
+ fn scale() -> u32 {
+-    if crate::textures::low_memory() { K / 2 } else { K }
++    K
+ }
+ 
+ /// B646b: the sheet as baked into the game ([`BAKED`]), every level read straight into one buffer sized for them
+@@ -122,8 +122,8 @@
+ /// The sheet at each scale ([`scale`]) as `sheet` and `two_channels` make it, baked by `bake` (tests): in git, since
+ /// it's drawn from our own font. `baked_sheets_are_current` fails when they no longer match what the code draws.
+ static BAKED: [(u32, &[u8]); 2] = [
+-    (K, include_bytes!("../../../hst/assets/fonts/letters-k4.bin")),
+-    (K / 2, include_bytes!("../../../hst/assets/fonts/letters-k2.bin")),
++    (4, include_bytes!("../../../hst/assets/fonts/letters-k4.bin")),
++    (2, include_bytes!("../../../hst/assets/fonts/letters-k2.bin")),
+ ];
+ const STALE: &str = "redraw it with HST_BAKE_LETTERS=1 tools/check.sh -p hst-play baked_sheets_are_current";
+ 

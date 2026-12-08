@@ -1,0 +1,64 @@
+diff --git a/crates/hst-base/src/hud_gamma.rs b/crates/hst-base/src/hud_gamma.rs
+index ac69157..06b9444 100644
+--- a/crates/hst-base/src/hud_gamma.rs
++++ b/crates/hst-base/src/hud_gamma.rs
+@@ -64,6 +64,13 @@ const LAYER: usize = 31;
+ /// out away from it). 0 (the original mode: a 4:3 TV's black bars) leaves them black.
+ const GLOW: f32 = 0.45;
+ 
++/// PortMaster: `HST_LITE_POST=1` (the launcher, on slow GPUs) leaves out the match's frame persistence pass (its 25 %
++/// ghosting and the 16-tap sun glare) and the bars' glow: one full-screen pass less per frame, the bars black.
++fn lite() -> bool {
++    static LITE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *LITE.get_or_init(|| std::env::var("HST_LITE_POST").is_ok_and(|v| v == "1"))
++}
++
+ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+     // P57: no pixels on the CPU side: with Bevy's zero fill each window-sized target was uploaded at the first frame
+     // and again on every change (four screens' worth, ~33 MB of a 958 ms first frame in the browser at 4K); the GPU
+@@ -227,7 +234,7 @@ fn follow_window(
+     let v = crate::widescreen::scene_view(phys);
+     let (pos, vs) = (v.min.round().as_uvec2(), v.size().round().as_uvec2().max(UVec2::ONE));
+     let rect = (pos.as_vec2() / phys.max(Vec2::ONE)).extend(0.0).extend(0.0) + Vec4::new(0.0, 0.0, vs.x as f32 / phys.x.max(1.0), vs.y as f32 / phys.y.max(1.0));
+-    let picture = (rect, if g.original { 0.0 } else { GLOW });
++    let picture = (rect, if g.original || lite() { 0.0 } else { GLOW });
+     if frame.picture != picture {
+         frame.picture = picture;
+     }
+@@ -505,7 +512,7 @@ fn persist(
+ ) {
+     *parity ^= 1;
+     let i = *parity;
+-    let mix = on.map(|_| {
++    let mix = on.filter(|_| !lite()).map(|_| {
+         let fix = match (sun, view.single()) {
+             (Some(sun), Ok((Projection::Perspective(p), tf))) if crate::weather::now() < 2 => glare(sun.light, p, tf.rotation),
+             _ => 0.0,
+diff --git a/crates/hst-base/src/hud_gamma.wesl b/crates/hst-base/src/hud_gamma.wesl
+index f5921b0..01038c5 100644
+--- a/crates/hst-base/src/hud_gamma.wesl
++++ b/crates/hst-base/src/hud_gamma.wesl
+@@ -112,6 +112,10 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+     }
+     let hd = vec2<f32>(textureDimensions(hud));
+     let h = textureLoad(hud, vec2<i32>(min(in.uv * hd, hd - 1.0)), 0);
++    // PortMaster: no HUD here (most of the screen), so no encode of it: the scene as it is
++    if h.a <= 0.0 {
++        return vec4(dec(b), 1.0);
++    }
+     let c = select(vec3(0.0), h.rgb / h.a, h.a > 0.0);
+     return vec4(dec(enc(c) * h.a + b * (1.0 - h.a)), 1.0);
+ }
+diff --git a/crates/hst/src/main.rs b/crates/hst/src/main.rs
+index 5b3c674..5b7a217 100644
+--- a/crates/hst/src/main.rs
++++ b/crates/hst/src/main.rs
+@@ -307,7 +307,7 @@ pub fn run() -> Result<(), wasm_bindgen::JsValue> {
+ /// `docs/DEVELOPING.md`'s texture reload, and M155's `HST_FBDEV` (framebuffer or winit on ARM Linux, `fbdev.rs`).
+ #[cfg(not(target_arch = "wasm32"))]
+ fn dev_env() {
+-    const KEEP: [&str; 8] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_KMS", "HST_PREWARM", "HST_SCENE_CENSUS", "HST_WEBGL2"];
++    const KEEP: [&str; 9] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_KMS", "HST_PREWARM", "HST_SCENE_CENSUS", "HST_WEBGL2", "HST_LITE_POST"];
+     if !cfg!(feature = "ship") {
+         return;
+     }
