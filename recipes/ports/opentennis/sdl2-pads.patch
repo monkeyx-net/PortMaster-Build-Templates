@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index d2c3414..77f6044 100644
+index d0fb0ef..38ea0c1 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2498,15 +2498,6 @@ dependencies = [
+@@ -2505,15 +2505,6 @@ dependencies = [
   "error-code",
  ]
  
@@ -18,7 +18,7 @@ index d2c3414..77f6044 100644
  [[package]]
  name = "cmov"
  version = "0.5.4"
-@@ -3960,7 +3951,6 @@ dependencies = [
+@@ -3980,7 +3971,6 @@ dependencies = [
   "rfd",
   "rustls",
   "rustls-platform-verifier",
@@ -26,7 +26,7 @@ index d2c3414..77f6044 100644
   "serde",
   "serde_json",
   "sha2",
-@@ -6972,12 +6962,6 @@ dependencies = [
+@@ -6995,12 +6985,6 @@ dependencies = [
   "unicode-ident",
  ]
  
@@ -39,21 +39,21 @@ index d2c3414..77f6044 100644
  [[package]]
  name = "rustc-hash"
  version = "1.1.0"
-@@ -7207,26 +7191,6 @@ dependencies = [
+@@ -7230,26 +7214,6 @@ dependencies = [
   "tiny-skia",
  ]
  
 -[[package]]
 -name = "sdl3-src"
--version = "3.4.20"
+-version = "3.4.22"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
--checksum = "dc5181b85760f18170dbc15b27b00d5aaaa003058bb14333ec7dd280665ef3a4"
+-checksum = "2cbd7913d7516da9b6b06701ef3b0b6f0aaba998d3ab8845c87cddd649ba30bd"
 -
 -[[package]]
 -name = "sdl3-sys"
--version = "0.7.3+SDL-3.4.20"
+-version = "0.7.4+SDL-3.4.22"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
--checksum = "0e68da4d2bcf29a81a1ea71ec27b93bb27151d649c2b186eb5988ad4dcb17d11"
+-checksum = "bc59faf6b7d40cad5afe0c52d75a5d0b32dd147fa1dede33dc938fa34c892aec"
 -dependencies = [
 - "cc",
 - "cmake",
@@ -66,7 +66,7 @@ index d2c3414..77f6044 100644
  [[package]]
  name = "security-framework"
  version = "3.7.0"
-@@ -8393,12 +8357,6 @@ version = "1.0.6"
+@@ -8422,12 +8386,6 @@ version = "1.0.6"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7ea29db9f94ff08bb619656b8120878f280526f71dc88b5262c958a510181812"
  
@@ -80,12 +80,12 @@ index d2c3414..77f6044 100644
  name = "vec_map"
  version = "0.8.2"
 diff --git a/crates/hst-base/Cargo.toml b/crates/hst-base/Cargo.toml
-index add02ed..c4f9b8a 100644
+index fb0d732..3d47b4e 100644
 --- a/crates/hst-base/Cargo.toml
 +++ b/crates/hst-base/Cargo.toml
-@@ -35,10 +35,7 @@ miniz_oxide = "0.8"
- # the mod store's download check (M17, `modstore.rs`; already built for iroh)
- sha2 = "0.11"
+@@ -37,10 +37,7 @@ sha2 = "0.11"
+ # F78: the player's locale, for the Daily page's date order and clock (`net/daily.rs`; already in the lock)
+ sys-locale = "0.3"
  
 -# B788: desktop controllers through SDL3's gamepad API (`sdl_pad.rs`), built from source and linked in statically, so no
 -# player build needs an SDL library beside it (mobile and the browser keep their own pad input)
