@@ -58,6 +58,9 @@ fi
 
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
+# WebGL2 limits under a compositor too (ROCKNIX sway): Mali GL ES has no vertex storage buffers for Bevy's full path
+# (the framebuffer/KMS path already uses them)
+export HST_WEBGL2=1
 # glibc keeps a malloc arena per thread and rarely gives freed memory back; two arenas keep the game's RAM lower
 export MALLOC_ARENA_MAX=2
 # ~43 ms audio periods: at upstream's 512 frames ALSA underruns on slow handhelds and AmberELEC's can't recover

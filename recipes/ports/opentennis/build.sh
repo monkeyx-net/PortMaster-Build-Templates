@@ -41,7 +41,8 @@ cd "new_ports/${PORT_FOLDER}/source"
 # Read the pads through the CFW's libSDL2 (its mappings are written for it) instead of a static SDL3.
 patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
 # Draw through KMS/GBM with DRM page flips on CFWs with no display server whose GPU driver
-# can't draw to /dev/fb0 (ArkOS, AmberELEC, ...); upstream only does the Mali fbdev blob.
+# can't draw to /dev/fb0 (ArkOS, AmberELEC, ...); upstream only does the Mali fbdev blob. Also keeps the launcher's
+# HST_ variables (HST_KMS, HST_PREWARM, HST_WEBGL2), which a ship build otherwise clears at startup (main.rs dev_env).
 patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
 # Under a Wayland compositor (ROCKNIX's sway) with the Mali blob, whose EGL is 1.4: wgpu only takes Wayland through
 # EGL 1.5 and wants NATIVE_RENDERABLE configs, so it found no adapter ("Unable to find a GPU")
