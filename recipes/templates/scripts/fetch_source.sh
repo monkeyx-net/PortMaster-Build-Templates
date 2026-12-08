@@ -29,7 +29,7 @@ esac
 
 echo "Downloading $url"
 mkdir -p "new_ports/$port"
-curl -fsSL -o "$archive" "$url"
+curl -fsSL --connect-timeout 30 --speed-limit 1024 --speed-time 60 --retry 2 -o "$archive" "$url"
 
 if [[ -n "$checksum" ]]; then
     actual=$(sha256sum "$archive" | cut -d' ' -f1)

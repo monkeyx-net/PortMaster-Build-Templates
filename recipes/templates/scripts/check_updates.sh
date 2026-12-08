@@ -47,9 +47,9 @@ done
 # up; the workflow passes GITHUB_TOKEN for the authenticated limit.
 gh_api() {
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        curl -sf -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/$1"
+        curl -sf --max-time 30 -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/$1"
     else
-        curl -sf "https://api.github.com/$1"
+        curl -sf --max-time 30 "https://api.github.com/$1"
     fi
 }
 
@@ -80,24 +80,25 @@ gh_branch_sha() {
 
 # Full SHA of the HEAD commit on a Codeberg branch (Gitea API).
 cb_branch_sha() {                            # args: owner repo branch
-    curl -sf "https://codeberg.org/api/v1/repos/$1/$2/branches/$3" \
+    curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/branches/$3" \
         | jq -r '.commit.id // empty' 2>/dev/null || true
 }
 
 # Latest release tag for a Codeberg repo, empty string if none.
 cb_latest_release() {                        # args: owner repo
     local tag
-    tag=$(curl -sf "https://codeberg.org/api/v1/repos/$1/$2/releases/latest" \
+    tag=$(curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/releases/latest" \
         | jq -r '.tag_name // empty' 2>/dev/null) || tag=''
     if [[ -z "$tag" || "$tag" == 'null' ]]; then
-        tag=$(curl -sf "https://codeberg.org/api/v1/repos/$1/$2/tags?limit=1" \
+        tag=$(curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/tags?limit=1" \
             | jq -r '.[0].name // empty' 2>/dev/null) || tag=''
     fi
     echo "$tag"
 }
 
 # Download URL to file; return 1 on failure.
-fetch() { wget -q -O "$2" "$1" 2>/dev/null; }
+# --timeout aborts a stalled connection (wget defaults to 900 s x 20 tries).
+fetch() { wget -q --timeout=30 --tries=2 -O "$2" "$1" 2>/dev/null; }
 
 # Look up a port zip name in the cached PortMaster ports.json, download it
 # to dest_dir using the source.url field, and print the result.
