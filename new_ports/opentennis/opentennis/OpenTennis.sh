@@ -55,6 +55,8 @@ fi
 # 1 GB devices (RK3326, H700): don't precompile every recorded shader pipeline in the menu (~1 s each on a Mali-G31
 # with no GL shader cache: 35 s+ per launch); they compile as the match first needs them
 [ "${DEVICE_RAM:-2}" -le 1 ] && export HST_PREWARM=0
+# and no frame persistence/sun glare pass or glowing bars (one full-screen pass less per frame on their Mali-G31/G52)
+[ "${DEVICE_RAM:-2}" -le 1 ] && export HST_LITE_POST=1
 
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
