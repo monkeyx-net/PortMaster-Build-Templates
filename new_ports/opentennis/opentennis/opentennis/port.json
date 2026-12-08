@@ -14,7 +14,7 @@
     ],
     "desc": "A fan remaster of Hot Shots Tennis (PS2, 2007) in Rust and Bevy, with the original's AI, physics, shots and timing, online play and character mods. Plays from your own disc image.",
     "desc_md": null,
-    "inst": "Put your Hot Shots Tennis (US), Everybody's Tennis (EU) or Minna no Tennis (JP) disc image (.iso, not .chd) in ports/opentennis/. The first start imports it once; the ISO can be deleted afterwards.",
+    "inst": "Put your Hot Shots Tennis (US), Everybody's Tennis (EU) or Minna no Tennis (JP) disc image (.iso, not .chd) in ports/opentennis/baseiso/. The first start imports it once; the ISO can be deleted afterwards.",
     "inst_md": null,
     "genres": [
       "sports"

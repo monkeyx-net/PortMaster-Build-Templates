@@ -2,7 +2,7 @@
 
 Thanks to [FIZL0](https://github.com/FIZL0/opentennis) for OpenTennis, a from-scratch remaster of Hot Shots Tennis (PS2, 2007), and for the original PortMaster package this port is based on. Thanks to Clap Hanz and Sony Computer Entertainment for the original game.
 
-No game data is included. You need a disc image (`.iso`, not `.chd`) made from your own copy, version 1.00, any region: Hot Shots Tennis (US, SCUS-97610), Everybody's Tennis (Europe, SCES-54535) or Minna no Tennis (Japan, SCPS-15113). Put it in `ports/opentennis/` and start the port: the first start imports it once into `disc.pack`, after which the ISO can be deleted. Settings, mods and saves are kept in `ports/opentennis/`.
+No game data is included. You need a disc image (`.iso`, not `.chd`) made from your own copy, version 1.00, any region: Hot Shots Tennis (US, SCUS-97610), Everybody's Tennis (Europe, SCES-54535) or Minna no Tennis (Japan, SCPS-15113). Put it in `ports/opentennis/baseiso/` and start the port: the first start imports it once into `disc.pack`, after which the ISO can be deleted. Settings, mods and saves are kept in `ports/opentennis/`.
 
 ### Performance
 
