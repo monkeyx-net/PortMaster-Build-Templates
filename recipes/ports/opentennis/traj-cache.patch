@@ -1,0 +1,29 @@
+--- a/crates/hst-sim/src/shot/powered/regen.rs
++++ b/crates/hst-sim/src/shot/powered/regen.rs
+@@ -186,6 +186,13 @@
+     if let Some(d) = BUILT.lock().unwrap().get(&key) {
+         return d.clone();
+     }
++    // port: the rebuild takes minutes on a 4-core A35; kept on disk (cache/ beside settings.txt, the launcher's
++    // working directory), keyed by archive and its bytes, so it is paid once per character, not every launch
++    let file = std::path::Path::new("cache/traj60").join(format!("v1-{}-{:016x}.xb", path.replace('/', "_"), key.1));
++    if let Ok(d) = std::fs::read(&file) {
++        BUILT.lock().unwrap().insert(key, d.clone());
++        return d;
++    }
+     let (Ok(cnf), Ok(bin)) = (iso.read_unlogged("SYSTEM.CNF"), iso.read_unlogged("ZZBIN/GAME.BIN")) else { return data };
+     let Ok(game) = Game::new(&cnf, &bin) else { return data };
+     let src = game.shot_params();
+@@ -197,6 +204,12 @@
+     })) else {
+         return data;
+     };
++    if std::fs::create_dir_all("cache/traj60").is_ok() {
++        let tmp = file.with_extension("part");
++        if std::fs::write(&tmp, &out).is_ok() {
++            let _ = std::fs::rename(&tmp, &file);
++        }
++    }
+     BUILT.lock().unwrap().insert(key, out.clone());
+     out
+ }

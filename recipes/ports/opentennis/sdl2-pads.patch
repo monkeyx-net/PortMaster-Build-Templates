@@ -1,0 +1,522 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index d0fb0ef..38ea0c1 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2505,15 +2505,6 @@ dependencies = [
+  "error-code",
+ ]
+ 
+-[[package]]
+-name = "cmake"
+-version = "0.1.58"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
+-dependencies = [
+- "cc",
+-]
+-
+ [[package]]
+ name = "cmov"
+ version = "0.5.4"
+@@ -3980,7 +3971,6 @@ dependencies = [
+  "rfd",
+  "rustls",
+  "rustls-platform-verifier",
+- "sdl3-sys",
+  "serde",
+  "serde_json",
+  "sha2",
+@@ -6995,12 +6985,6 @@ dependencies = [
+  "unicode-ident",
+ ]
+ 
+-[[package]]
+-name = "rpkg-config"
+-version = "0.1.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5a2d2f3481209a6b42eec2fbb49063fb4e8d35b57023401495d4fe0f85c817f0"
+-
+ [[package]]
+ name = "rustc-hash"
+ version = "1.1.0"
+@@ -7230,26 +7214,6 @@ dependencies = [
+  "tiny-skia",
+ ]
+ 
+-[[package]]
+-name = "sdl3-src"
+-version = "3.4.22"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2cbd7913d7516da9b6b06701ef3b0b6f0aaba998d3ab8845c87cddd649ba30bd"
+-
+-[[package]]
+-name = "sdl3-sys"
+-version = "0.7.4+SDL-3.4.22"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bc59faf6b7d40cad5afe0c52d75a5d0b32dd147fa1dede33dc938fa34c892aec"
+-dependencies = [
+- "cc",
+- "cmake",
+- "pkg-config",
+- "rpkg-config",
+- "sdl3-src",
+- "vcpkg",
+-]
+-
+ [[package]]
+ name = "security-framework"
+ version = "3.7.0"
+@@ -8422,12 +8386,6 @@ version = "1.0.6"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7ea29db9f94ff08bb619656b8120878f280526f71dc88b5262c958a510181812"
+ 
+-[[package]]
+-name = "vcpkg"
+-version = "0.2.15"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+-
+ [[package]]
+ name = "vec_map"
+ version = "0.8.2"
+diff --git a/crates/hst-base/Cargo.toml b/crates/hst-base/Cargo.toml
+index fb0d732..3d47b4e 100644
+--- a/crates/hst-base/Cargo.toml
++++ b/crates/hst-base/Cargo.toml
+@@ -37,10 +37,7 @@ sha2 = "0.11"
+ # F78: the player's locale, for the Daily page's date order and clock (`net/daily.rs`; already in the lock)
+ sys-locale = "0.3"
+ 
+-# B788: desktop controllers through SDL3's gamepad API (`sdl_pad.rs`), built from source and linked in statically, so no
+-# player build needs an SDL library beside it (mobile and the browser keep their own pad input)
+-[target.'cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))'.dependencies]
+-sdl3-sys = { version = "0.7", features = ["build-from-source-static", "no-sdl-audio", "no-sdl-video", "no-sdl-gpu", "no-sdl-render", "no-sdl-camera", "no-sdl-dialog", "no-sdl-tray", "sdl-unix-console-build"] }
++# PortMaster build: `sdl_pad.rs` links the system's libSDL2 (no sdl3-sys)
+ 
+ # copy/paste of join codes through the OS clipboard (arboard: none on iOS/Android, where it stays in-app)
+ [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+diff --git a/crates/hst-base/src/sdl_pad.rs b/crates/hst-base/src/sdl_pad.rs
+index 7621ca3..cdfec50 100644
+--- a/crates/hst-base/src/sdl_pad.rs
++++ b/crates/hst-base/src/sdl_pad.rs
+@@ -12,6 +12,9 @@
+ //! Rumble requests drive SDL's rumble; requests that overlap add up, as with gilrs.
+ //!
+ //! SDL is called only from the main thread (`NonSendMut`): macOS wants that.
++//!
++//! PortMaster build: SDL2's game controller API from the system's libSDL2 (the CFW's own, which its pad mappings are
++//! written for) in place of the static SDL3. SDL2 numbers buttons and axes as SDL3 does (A = South, ...).
+ 
+ use std::collections::HashMap;
+ use std::ffi::CStr;
+@@ -19,30 +22,151 @@ use std::time::{Duration, Instant};
+ 
+ use bevy::input::gamepad::{GamepadConnection, GamepadConnectionEvent, GamepadInput, GamepadRumbleIntensity, GamepadRumbleRequest};
+ use bevy::prelude::*;
+-use sdl3_sys::everything as sdl;
++
++/// The few SDL2 calls and types this file uses (libSDL2-2.0.so.0).
++#[allow(non_camel_case_types, non_upper_case_globals, non_snake_case, dead_code)]
++mod sdl {
++    use std::ffi::{c_char, c_int, c_void};
++
++    pub type SDL_GameController = c_void;
++    pub type SDL_Joystick = c_void;
++
++    pub const SDL_INIT_GAMECONTROLLER: u32 = 0x2000;
++    pub const SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS: *const c_char = c"SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS".as_ptr();
++    pub const SDL_HINT_NO_SIGNAL_HANDLERS: *const c_char = c"SDL_NO_SIGNAL_HANDLERS".as_ptr();
++    pub const SDL_HINT_APP_NAME: *const c_char = c"SDL_APP_NAME".as_ptr();
++
++    pub const SDL_CONTROLLERAXISMOTION: u32 = 0x650;
++    pub const SDL_CONTROLLERBUTTONDOWN: u32 = 0x651;
++    pub const SDL_CONTROLLERBUTTONUP: u32 = 0x652;
++    pub const SDL_CONTROLLERDEVICEADDED: u32 = 0x653;
++    pub const SDL_CONTROLLERDEVICEREMOVED: u32 = 0x654;
++
++    pub const SDL_CONTROLLER_BUTTON_A: u8 = 0;
++    pub const SDL_CONTROLLER_BUTTON_B: u8 = 1;
++    pub const SDL_CONTROLLER_BUTTON_X: u8 = 2;
++    pub const SDL_CONTROLLER_BUTTON_Y: u8 = 3;
++    pub const SDL_CONTROLLER_BUTTON_BACK: u8 = 4;
++    pub const SDL_CONTROLLER_BUTTON_GUIDE: u8 = 5;
++    pub const SDL_CONTROLLER_BUTTON_START: u8 = 6;
++    pub const SDL_CONTROLLER_BUTTON_LEFTSTICK: u8 = 7;
++    pub const SDL_CONTROLLER_BUTTON_RIGHTSTICK: u8 = 8;
++    pub const SDL_CONTROLLER_BUTTON_LEFTSHOULDER: u8 = 9;
++    pub const SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: u8 = 10;
++    pub const SDL_CONTROLLER_BUTTON_DPAD_UP: u8 = 11;
++    pub const SDL_CONTROLLER_BUTTON_DPAD_DOWN: u8 = 12;
++    pub const SDL_CONTROLLER_BUTTON_DPAD_LEFT: u8 = 13;
++    pub const SDL_CONTROLLER_BUTTON_DPAD_RIGHT: u8 = 14;
++    pub const SDL_CONTROLLER_BUTTON_MISC1: u8 = 15;
++    pub const SDL_CONTROLLER_BUTTON_PADDLE1: u8 = 16;
++    pub const SDL_CONTROLLER_BUTTON_MAX: u8 = 21;
++
++    pub const SDL_CONTROLLER_AXIS_LEFTX: u8 = 0;
++    pub const SDL_CONTROLLER_AXIS_LEFTY: u8 = 1;
++    pub const SDL_CONTROLLER_AXIS_RIGHTX: u8 = 2;
++    pub const SDL_CONTROLLER_AXIS_RIGHTY: u8 = 3;
++    pub const SDL_CONTROLLER_AXIS_TRIGGERLEFT: u8 = 4;
++    pub const SDL_CONTROLLER_AXIS_TRIGGERRIGHT: u8 = 5;
++
++    #[repr(C)]
++    pub struct SDL_version {
++        pub major: u8,
++        pub minor: u8,
++        pub patch: u8,
++    }
++
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    pub struct SDL_JoystickGUID {
++        pub data: [u8; 16],
++    }
++
++    /// SDL_ControllerDeviceEvent: `which` is the device index when added, the instance id when removed.
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    pub struct SDL_ControllerDeviceEvent {
++        pub r#type: u32,
++        pub timestamp: u32,
++        pub which: i32,
++    }
++
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    pub struct SDL_ControllerButtonEvent {
++        pub r#type: u32,
++        pub timestamp: u32,
++        pub which: i32,
++        pub button: u8,
++        pub state: u8,
++        pub padding1: u8,
++        pub padding2: u8,
++    }
++
++    #[repr(C)]
++    #[derive(Clone, Copy)]
++    pub struct SDL_ControllerAxisEvent {
++        pub r#type: u32,
++        pub timestamp: u32,
++        pub which: i32,
++        pub axis: u8,
++        pub padding1: u8,
++        pub padding2: u8,
++        pub padding3: u8,
++        pub value: i16,
++        pub padding4: u16,
++    }
++
++    /// SDL_Event: 56 bytes on 64-bit systems; the padding makes room for all of it.
++    #[repr(C)]
++    pub union SDL_Event {
++        pub r#type: u32,
++        pub cdevice: SDL_ControllerDeviceEvent,
++        pub cbutton: SDL_ControllerButtonEvent,
++        pub caxis: SDL_ControllerAxisEvent,
++        pub padding: [u64; 8],
++    }
++
++    #[link(name = "SDL2")]
++    unsafe extern "C" {
++        pub fn SDL_SetHint(name: *const c_char, value: *const c_char) -> c_int;
++        pub fn SDL_Init(flags: u32) -> c_int;
++        pub fn SDL_GetError() -> *const c_char;
++        pub fn SDL_GetVersion(ver: *mut SDL_version);
++        pub fn SDL_PollEvent(event: *mut SDL_Event) -> c_int;
++        pub fn SDL_NumJoysticks() -> c_int;
++        pub fn SDL_JoystickGetDeviceGUID(device_index: c_int) -> SDL_JoystickGUID;
++        pub fn SDL_JoystickInstanceID(joystick: *mut SDL_Joystick) -> i32;
++        pub fn SDL_GameControllerOpen(joystick_index: c_int) -> *mut SDL_GameController;
++        pub fn SDL_GameControllerClose(gamecontroller: *mut SDL_GameController);
++        pub fn SDL_GameControllerGetJoystick(gamecontroller: *mut SDL_GameController) -> *mut SDL_Joystick;
++        pub fn SDL_GameControllerName(gamecontroller: *mut SDL_GameController) -> *const c_char;
++        pub fn SDL_GameControllerGetVendor(gamecontroller: *mut SDL_GameController) -> u16;
++        pub fn SDL_GameControllerGetProduct(gamecontroller: *mut SDL_GameController) -> u16;
++        pub fn SDL_GameControllerRumble(gamecontroller: *mut SDL_GameController, low: u16, high: u16, ms: u32) -> c_int;
++    }
++}
+ 
+ /// The pad button for an SDL gamepad button.
+ fn button(b: u8) -> Option<GamepadButton> {
+     use GamepadButton::*;
+-    let b = sdl::SDL_GamepadButton(b as i32);
+     Some(match b {
+-        sdl::SDL_GAMEPAD_BUTTON_SOUTH => South,
+-        sdl::SDL_GAMEPAD_BUTTON_EAST => East,
+-        sdl::SDL_GAMEPAD_BUTTON_WEST => West,
+-        sdl::SDL_GAMEPAD_BUTTON_NORTH => North,
+-        sdl::SDL_GAMEPAD_BUTTON_BACK => Select,
+-        sdl::SDL_GAMEPAD_BUTTON_GUIDE => Mode,
+-        sdl::SDL_GAMEPAD_BUTTON_START => Start,
+-        sdl::SDL_GAMEPAD_BUTTON_LEFT_STICK => LeftThumb,
+-        sdl::SDL_GAMEPAD_BUTTON_RIGHT_STICK => RightThumb,
+-        sdl::SDL_GAMEPAD_BUTTON_LEFT_SHOULDER => LeftTrigger,
+-        sdl::SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER => RightTrigger,
+-        sdl::SDL_GAMEPAD_BUTTON_DPAD_UP => DPadUp,
+-        sdl::SDL_GAMEPAD_BUTTON_DPAD_DOWN => DPadDown,
+-        sdl::SDL_GAMEPAD_BUTTON_DPAD_LEFT => DPadLeft,
+-        sdl::SDL_GAMEPAD_BUTTON_DPAD_RIGHT => DPadRight,
++        sdl::SDL_CONTROLLER_BUTTON_A => South,
++        sdl::SDL_CONTROLLER_BUTTON_B => East,
++        sdl::SDL_CONTROLLER_BUTTON_X => West,
++        sdl::SDL_CONTROLLER_BUTTON_Y => North,
++        sdl::SDL_CONTROLLER_BUTTON_BACK => Select,
++        sdl::SDL_CONTROLLER_BUTTON_GUIDE => Mode,
++        sdl::SDL_CONTROLLER_BUTTON_START => Start,
++        sdl::SDL_CONTROLLER_BUTTON_LEFTSTICK => LeftThumb,
++        sdl::SDL_CONTROLLER_BUTTON_RIGHTSTICK => RightThumb,
++        sdl::SDL_CONTROLLER_BUTTON_LEFTSHOULDER => LeftTrigger,
++        sdl::SDL_CONTROLLER_BUTTON_RIGHTSHOULDER => RightTrigger,
++        sdl::SDL_CONTROLLER_BUTTON_DPAD_UP => DPadUp,
++        sdl::SDL_CONTROLLER_BUTTON_DPAD_DOWN => DPadDown,
++        sdl::SDL_CONTROLLER_BUTTON_DPAD_LEFT => DPadLeft,
++        sdl::SDL_CONTROLLER_BUTTON_DPAD_RIGHT => DPadRight,
+         // the extras (share/capture, back paddles, touchpad click) bind nothing but are still a pad's own presses
+-        _ if b.0 >= sdl::SDL_GAMEPAD_BUTTON_MISC1.0 && b.0 < sdl::SDL_GAMEPAD_BUTTON_COUNT.0 => Other(b.0 as u32),
++        _ if (sdl::SDL_CONTROLLER_BUTTON_MISC1..sdl::SDL_CONTROLLER_BUTTON_MAX).contains(&b) => Other(b as u32),
+         _ => return None,
+     })
+ }
+@@ -51,14 +175,13 @@ fn button(b: u8) -> Option<GamepadButton> {
+ fn axis(a: u8, v: i16) -> Option<(GamepadInput, f32)> {
+     use GamepadAxis::*;
+     let unit = (v as f32 / 32767.0).clamp(-1.0, 1.0);
+-    let a = sdl::SDL_GamepadAxis(a as i32);
+     Some(match a {
+-        sdl::SDL_GAMEPAD_AXIS_LEFTX => (GamepadInput::Axis(LeftStickX), unit),
+-        sdl::SDL_GAMEPAD_AXIS_LEFTY => (GamepadInput::Axis(LeftStickY), -unit),
+-        sdl::SDL_GAMEPAD_AXIS_RIGHTX => (GamepadInput::Axis(RightStickX), unit),
+-        sdl::SDL_GAMEPAD_AXIS_RIGHTY => (GamepadInput::Axis(RightStickY), -unit),
+-        sdl::SDL_GAMEPAD_AXIS_LEFT_TRIGGER => (GamepadInput::Button(GamepadButton::LeftTrigger2), unit.max(0.0)),
+-        sdl::SDL_GAMEPAD_AXIS_RIGHT_TRIGGER => (GamepadInput::Button(GamepadButton::RightTrigger2), unit.max(0.0)),
++        sdl::SDL_CONTROLLER_AXIS_LEFTX => (GamepadInput::Axis(LeftStickX), unit),
++        sdl::SDL_CONTROLLER_AXIS_LEFTY => (GamepadInput::Axis(LeftStickY), -unit),
++        sdl::SDL_CONTROLLER_AXIS_RIGHTX => (GamepadInput::Axis(RightStickX), unit),
++        sdl::SDL_CONTROLLER_AXIS_RIGHTY => (GamepadInput::Axis(RightStickY), -unit),
++        sdl::SDL_CONTROLLER_AXIS_TRIGGERLEFT => (GamepadInput::Button(GamepadButton::LeftTrigger2), unit.max(0.0)),
++        sdl::SDL_CONTROLLER_AXIS_TRIGGERRIGHT => (GamepadInput::Button(GamepadButton::RightTrigger2), unit.max(0.0)),
+         _ => return None,
+     })
+ }
+@@ -83,7 +206,7 @@ fn mix(buzzes: &[Buzz], now: Instant) -> (u16, u16, Duration) {
+ /// One open SDL gamepad.
+ struct Pad {
+     entity: Entity,
+-    handle: *mut sdl::SDL_Gamepad,
++    handle: *mut sdl::SDL_GameController,
+     /// SDL's GUID: the kind of pad, which a pad coming back is matched by.
+     kind: [u8; 16],
+     buzzes: Vec<Buzz>,
+@@ -112,7 +235,7 @@ pub fn plugin(app: &mut App) {
+     set(sdl::SDL_HINT_NO_SIGNAL_HANDLERS, c"1");
+     set(sdl::SDL_HINT_APP_NAME, c"OpenTennis");
+     // SAFETY: called once, on the main thread
+-    if !unsafe { sdl::SDL_Init(sdl::SDL_INIT_GAMEPAD) } {
++    if unsafe { sdl::SDL_Init(sdl::SDL_INIT_GAMECONTROLLER) } != 0 {
+         warn!("pads: SDL didn't start ({}): no controllers", error());
+         return;
+     }
+@@ -134,8 +257,10 @@ fn error() -> String {
+ }
+ 
+ fn version() -> String {
+-    let v = sdl::SDL_GetVersion();
+-    format!("{}.{}.{}", v / 1_000_000, v / 1000 % 1000, v % 1000)
++    let mut v = sdl::SDL_version { major: 0, minor: 0, patch: 0 };
++    // SAFETY: SDL fills the struct
++    unsafe { sdl::SDL_GetVersion(&mut v) };
++    format!("{}.{}.{}", v.major, v.minor, v.patch)
+ }
+ 
+ #[derive(bevy::ecs::system::SystemParam)]
+@@ -169,6 +294,7 @@ impl Out<'_> {
+ 
+ /// What a pad turned into for the app, kept apart from SDL so the tests can feed it.
+ enum Event {
++    /// SDL2: `id` is the device index (`Opened::id` is the instance id the other events use).
+     Added { id: u32 },
+     Removed { id: u32 },
+     Input { id: u32, input: GamepadInput, value: f32 },
+@@ -180,20 +306,19 @@ fn poll() -> Vec<Event> {
+     // SAFETY: SDL_Event is plain data; SDL_PollEvent fills it, and its `type` says which union member is valid
+     unsafe {
+         let mut e: sdl::SDL_Event = std::mem::zeroed();
+-        while sdl::SDL_PollEvent(&mut e) {
+-            let t = sdl::SDL_EventType(e.r#type);
+-            match t {
+-                sdl::SDL_EVENT_GAMEPAD_ADDED => out.push(Event::Added { id: e.gdevice.which.0 }),
+-                sdl::SDL_EVENT_GAMEPAD_REMOVED => out.push(Event::Removed { id: e.gdevice.which.0 }),
+-                sdl::SDL_EVENT_GAMEPAD_BUTTON_DOWN | sdl::SDL_EVENT_GAMEPAD_BUTTON_UP => {
+-                    if let Some(b) = button(e.gbutton.button) {
+-                        let value = if e.gbutton.down { 1.0 } else { 0.0 };
+-                        out.push(Event::Input { id: e.gbutton.which.0, input: GamepadInput::Button(b), value });
++        while sdl::SDL_PollEvent(&mut e) != 0 {
++            match e.r#type {
++                sdl::SDL_CONTROLLERDEVICEADDED => out.push(Event::Added { id: e.cdevice.which as u32 }),
++                sdl::SDL_CONTROLLERDEVICEREMOVED => out.push(Event::Removed { id: e.cdevice.which as u32 }),
++                sdl::SDL_CONTROLLERBUTTONDOWN | sdl::SDL_CONTROLLERBUTTONUP => {
++                    if let Some(b) = button(e.cbutton.button) {
++                        let value = if e.cbutton.state != 0 { 1.0 } else { 0.0 };
++                        out.push(Event::Input { id: e.cbutton.which as u32, input: GamepadInput::Button(b), value });
+                     }
+                 }
+-                sdl::SDL_EVENT_GAMEPAD_AXIS_MOTION => {
+-                    if let Some((input, value)) = axis(e.gaxis.axis, e.gaxis.value) {
+-                        out.push(Event::Input { id: e.gaxis.which.0, input, value });
++                sdl::SDL_CONTROLLERAXISMOTION => {
++                    if let Some((input, value)) = axis(e.caxis.axis, e.caxis.value) {
++                        out.push(Event::Input { id: e.caxis.which as u32, input, value });
+                     }
+                 }
+                 _ => {}
+@@ -205,23 +330,29 @@ fn poll() -> Vec<Event> {
+ 
+ /// An added pad, opened (a null handle: it couldn't be).
+ struct Opened {
+-    handle: *mut sdl::SDL_Gamepad,
++    /// SDL's instance id, which the pad's events carry.
++    id: u32,
++    handle: *mut sdl::SDL_GameController,
+     name: String,
+     vendor: u16,
+     product: u16,
+     kind: [u8; 16],
+ }
+ 
+-/// Opens an added pad: its handle, name, USB ids and kind.
+-fn open(id: u32) -> Opened {
+-    let id = sdl::SDL_JoystickID(id);
+-    // SAFETY: SDL owns the returned strings; a null name is left as a default
++/// Opens an added pad (SDL2: by device index): its instance id, handle, name, USB ids and kind.
++fn open(index: u32) -> Opened {
++    let index = index as std::ffi::c_int;
++    // SAFETY: SDL owns the returned strings; a null name is left as a default; nothing is read from a null handle
+     unsafe {
+-        let handle = sdl::SDL_OpenGamepad(id);
+-        let name = sdl::SDL_GetGamepadNameForID(id);
+-        let name = if name.is_null() { format!("Controller {}", id.0) } else { CStr::from_ptr(name).to_string_lossy().into_owned() };
+-        let kind = sdl::SDL_GetJoystickGUIDForID(id).data;
+-        Opened { handle, name, vendor: sdl::SDL_GetGamepadVendorForID(id), product: sdl::SDL_GetGamepadProductForID(id), kind }
++        let kind = sdl::SDL_JoystickGetDeviceGUID(index).data;
++        let handle = sdl::SDL_GameControllerOpen(index);
++        if handle.is_null() {
++            return Opened { id: u32::MAX, handle, name: format!("Controller {index}"), vendor: 0, product: 0, kind };
++        }
++        let id = sdl::SDL_JoystickInstanceID(sdl::SDL_GameControllerGetJoystick(handle)) as u32;
++        let name = sdl::SDL_GameControllerName(handle);
++        let name = if name.is_null() { format!("Controller {id}") } else { CStr::from_ptr(name).to_string_lossy().into_owned() };
++        Opened { id, handle, name, vendor: sdl::SDL_GameControllerGetVendor(handle), product: sdl::SDL_GameControllerGetProduct(handle), kind }
+     }
+ }
+ 
+@@ -234,15 +365,19 @@ fn read(mut commands: Commands, mut state: NonSendMut<Sdl>, mut out: Out) {
+ fn apply(events: Vec<Event>, open: impl Fn(u32) -> Opened, commands: &mut Commands, state: &mut Sdl, out: &mut Out) {
+     for event in events {
+         match event {
+-            Event::Added { id } => {
+-                if state.pads.contains_key(&id) {
+-                    continue;
+-                }
+-                let Opened { handle, name, vendor, product, kind } = open(id);
++            Event::Added { id: index } => {
++                let Opened { id, handle, name, vendor, product, kind } = open(index);
+                 if handle.is_null() {
+                     warn!("pads: couldn't open {name:?}: {}", error());
+                     continue;
+                 }
++                if state.pads.contains_key(&id) {
++                    if !TESTING {
++                        // SAFETY: SDL counts opens: this drops the one just made
++                        unsafe { sdl::SDL_GameControllerClose(handle) };
++                    }
++                    continue;
++                }
+                 let entity = match state.gone.iter().position(|(_, k)| *k == kind) {
+                     Some(i) => state.gone.remove(i).0,
+                     None => commands.spawn_empty().id(),
+@@ -257,7 +392,7 @@ fn apply(events: Vec<Event>, open: impl Fn(u32) -> Opened, commands: &mut Comman
+                 info!("pads: disconnected {}", pad.entity);
+                 if !TESTING {
+                     // SAFETY: opened by `open`, closed once
+-                    unsafe { sdl::SDL_CloseGamepad(pad.handle) };
++                    unsafe { sdl::SDL_GameControllerClose(pad.handle) };
+                 }
+                 out.connection(GamepadConnectionEvent::new(pad.entity, GamepadConnection::Disconnected));
+                 state.gone.push((pad.entity, pad.kind));
+@@ -293,7 +428,7 @@ fn rumble(mut requests: MessageReader<GamepadRumbleRequest>, mut state: NonSendM
+         if (strong, weak) != (pad.playing.0, pad.playing.1) || now + left > pad.playing.2 {
+             pad.playing = (strong, weak, now + left);
+             // SAFETY: an open pad's handle
+-            unsafe { sdl::SDL_RumbleGamepad(pad.handle, strong, weak, left.as_millis().min(u32::MAX as u128) as u32) };
++            unsafe { sdl::SDL_GameControllerRumble(pad.handle, strong, weak, left.as_millis().min(u32::MAX as u128) as u32) };
+         }
+     }
+ }
+@@ -304,23 +439,23 @@ mod tests {
+ 
+     #[test]
+     fn buttons_by_position() {
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_SOUTH.0 as u8), Some(GamepadButton::South));
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_EAST.0 as u8), Some(GamepadButton::East));
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_BACK.0 as u8), Some(GamepadButton::Select));
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_LEFT_SHOULDER.0 as u8), Some(GamepadButton::LeftTrigger));
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_DPAD_RIGHT.0 as u8), Some(GamepadButton::DPadRight));
+-        assert!(matches!(button(sdl::SDL_GAMEPAD_BUTTON_LEFT_PADDLE1.0 as u8), Some(GamepadButton::Other(_))));
+-        assert_eq!(button(sdl::SDL_GAMEPAD_BUTTON_COUNT.0 as u8), None);
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_A), Some(GamepadButton::South));
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_B), Some(GamepadButton::East));
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_BACK), Some(GamepadButton::Select));
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_LEFTSHOULDER), Some(GamepadButton::LeftTrigger));
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_DPAD_RIGHT), Some(GamepadButton::DPadRight));
++        assert!(matches!(button(sdl::SDL_CONTROLLER_BUTTON_PADDLE1), Some(GamepadButton::Other(_))));
++        assert_eq!(button(sdl::SDL_CONTROLLER_BUTTON_MAX), None);
+     }
+ 
+     /// Sticks up are positive (SDL's Y points down), full deflection is ±1, triggers are L2/R2 from 0 to 1.
+     #[test]
+     fn axes_as_gilrs_had_them() {
+-        let ly = sdl::SDL_GAMEPAD_AXIS_LEFTY.0 as u8;
++        let ly = sdl::SDL_CONTROLLER_AXIS_LEFTY;
+         assert_eq!(axis(ly, -32768), Some((GamepadInput::Axis(GamepadAxis::LeftStickY), 1.0)));
+         assert_eq!(axis(ly, 32767), Some((GamepadInput::Axis(GamepadAxis::LeftStickY), -1.0)));
+-        assert_eq!(axis(sdl::SDL_GAMEPAD_AXIS_RIGHTX.0 as u8, 32767), Some((GamepadInput::Axis(GamepadAxis::RightStickX), 1.0)));
+-        let rt = sdl::SDL_GAMEPAD_AXIS_RIGHT_TRIGGER.0 as u8;
++        assert_eq!(axis(sdl::SDL_CONTROLLER_AXIS_RIGHTX, 32767), Some((GamepadInput::Axis(GamepadAxis::RightStickX), 1.0)));
++        let rt = sdl::SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+         assert_eq!(axis(rt, 32767), Some((GamepadInput::Button(GamepadButton::RightTrigger2), 1.0)));
+         assert_eq!(axis(rt, 0), Some((GamepadInput::Button(GamepadButton::RightTrigger2), 0.0)));
+         assert_eq!(axis(99, 5), None);
+@@ -344,6 +479,7 @@ mod tests {
+         let events = if script.0.is_empty() { Vec::new() } else { script.0.remove(0) };
+         // pads 1 and 2 are GuliKits (one kind), 3 a Steam Controller
+         let open = |id: u32| Opened {
++            id,
+             handle: std::ptr::NonNull::dangling().as_ptr(),
+             name: if id == 3 { "Steam Controller".into() } else { "GuliKit Controller".into() },
+             vendor: if id == 3 { 0x28de } else { 0x0079 },
+@@ -410,21 +546,8 @@ mod tests {
+             }
+             std::thread::sleep(Duration::from_millis(16));
+         }
+-        // SAFETY: SDL is up (the plugin started it); the lists are SDL's to free
+-        unsafe {
+-            let mut n = 0;
+-            let sticks = sdl::SDL_GetJoysticks(&mut n);
+-            println!("SDL joysticks: {n}");
+-            sdl::SDL_free(sticks.cast());
+-            let mut d = sdl::SDL_hid_enumerate(0x28de, 0);
+-            let head = d;
+-            while !d.is_null() {
+-                let path = CStr::from_ptr((*d).path).to_string_lossy();
+-                println!("Valve HID {:04x}:{:04x} {path} usage {:x}:{:x} if {}", (*d).vendor_id, (*d).product_id, (*d).usage_page, (*d).usage, (*d).interface_number);
+-                d = (*d).next;
+-            }
+-            sdl::SDL_hid_free_enumeration(head);
+-        }
++        // SAFETY: SDL is up (the plugin started it)
++        println!("SDL joysticks: {}", unsafe { sdl::SDL_NumJoysticks() });
+         let mut q = app.world_mut().query::<(Entity, &Gamepad, &Name)>();
+         for (e, g, n) in q.iter(app.world()) {
+             println!("pad {e}: {n} {:04x}:{:04x}", g.vendor_id().unwrap_or(0), g.product_id().unwrap_or(0));

@@ -1,0 +1,70 @@
+--- a/crates/hst-base/src/stall.rs
++++ b/crates/hst-base/src/stall.rs
+@@ -26,6 +26,16 @@
+ }
+ pub use crate::diag;
+ 
++/// The game's own memory and what the whole system has left, in MB: (RssAnon, RssFile, MemAvailable) from /proc.
++/// GPU buffers (Mali kbase) aren't in the process's RSS; MemAvailable counts them, with everything else running.
++#[cfg(target_os = "linux")]
++pub fn memory() -> (u64, u64, u64) {
++    let kb = |file: &str, key: &str| {
++        std::fs::read_to_string(file).ok().and_then(|s| s.lines().find(|l| l.starts_with(key)).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0)
++    };
++    (kb("/proc/self/status", "RssAnon:") / 1024, kb("/proc/self/status", "RssFile:") / 1024, kb("/proc/meminfo", "MemAvailable:") / 1024)
++}
++
+ /// A frame or a stage of one this long counts as a stall (ms).
+ const STALL: f32 = 50.0;
+ 
+--- a/crates/hst/src/main.rs
++++ b/crates/hst/src/main.rs
+@@ -1867,6 +1867,11 @@
+         n(w.get_resource::<Assets<effects::Fx>>().map(|a| a.len())),
+         w.entities().len(),
+     );
++    #[cfg(target_os = "linux")]
++    {
++        let (anon, file, avail) = stall::memory();
++        stall::diag!("memory at {now:.0} s: game {anon} MB own + {file} MB mapped files, system {avail} MB available");
++    }
+     // the GPU's own allocations (Vulkan/DX12)
+     if let Some(r) = w.get_resource::<bevy::render::renderer::RenderDevice>().and_then(|d| d.wgpu_device().generate_allocator_report()) {
+         stall::diag!("gpu at {now:.0} s: {} kB in {} allocations, {} kB reserved", r.total_allocated_bytes / 1024, r.allocations.len(), r.total_reserved_bytes / 1024);
+--- a/crates/hst-play/src/mode.rs
++++ b/crates/hst-play/src/mode.rs
+@@ -447,6 +447,13 @@
+     done: AtomicBool,
+ }
+ 
++/// `HST_FPS` set: log each start step's memory change (Linux).
++#[cfg(target_os = "linux")]
++fn memory_log() -> bool {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *ON.get_or_init(|| std::env::var_os("HST_FPS").is_some())
++}
++
+ /// A frame's slice of the start (ms): a system is never cut, so one that takes longer runs over.
+ const SLICE: std::time::Duration = std::time::Duration::from_millis(20);
+ /// A start system this slow is logged (ms).
+@@ -482,7 +489,20 @@
+             let t = bevy::platform::time::Instant::now();
+             #[cfg(target_arch = "wasm32")]
+             let before = crate::web::span();
++            #[cfg(target_os = "linux")]
++            let mem = memory_log().then(hst_base::stall::memory);
+             self.inner.run(schedule, world, Some(&skip), handler);
++            // 1 GB handhelds: which start step takes the memory (characters load on other threads meanwhile: a
++            // step's change includes theirs)
++            #[cfg(target_os = "linux")]
++            if let Some((anon0, _, avail0)) = mem {
++                let (anon, file, avail) = hst_base::stall::memory();
++                if anon.abs_diff(anon0) >= 4 || avail0.saturating_sub(avail) >= 8 {
++                    // SAFETY: as below
++                    let name = unsafe { schedule.systems_mut() }[self.next].system().name();
++                    hst_base::stall::diag!("start mem: {name} game {:+} MB own ({anon} MB) + {file} MB mapped, system {avail} MB available ({:+})", anon as i64 - anon0 as i64, avail as i64 - avail0 as i64);
++                }
++            }
+             let ms = t.elapsed().as_secs_f32() * 1e3;
+             if ms > SLOW {
+                 // SAFETY: as above
