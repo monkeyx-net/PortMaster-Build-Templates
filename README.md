@@ -4,7 +4,7 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-07_
+_Last checked: 2026-12-08_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
@@ -17,16 +17,16 @@ _Last checked: 2026-12-07_
 | -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
 | -- | lancommander | 🟢 | v2.2.1 | 2026-12-05 | -- |
-| -- | legoisland | 🔵 | continuous-2026-12-07 | 2026-12-07 | -- |
+| -- | legoisland | 🔵 | continuous-2026-12-08 | 2026-12-08 | -- |
 | Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |
 | Lix | lix | 🟢 | v0.10.36 | 2026-11-05 | 2026-11-15 |
 | Manic Miner | manicminer | 🔵 | 1.1.1 | 2026-03-01 | 2025-11-04 |
 | -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
 | Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
-| -- | opensgolf | 🟢 | v0.9.16 | 2026-12-05 | -- |
-| -- | openswos | 🔵 | commit:c865785 | 2026-12-07 | -- |
-| -- | opentennis | 🔵 | v2.2.0 | 2026-12-07 | -- |
+| -- | opensgolf | 🔵 | v0.9.17 | 2026-12-08 | -- |
+| -- | openswos | 🔵 | commit:aa2d9ae | 2026-12-08 | -- |
+| -- | opentennis | 🔵 | v2.3.0 | 2026-12-08 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
 | -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
@@ -40,7 +40,7 @@ _Last checked: 2026-12-07_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 32 &nbsp; 🟢 OK: 22 &nbsp; 🔵 Updates: 10 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 31 &nbsp; 🟢 OK: 20 &nbsp; 🔵 Updates: 11 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
