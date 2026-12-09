@@ -14,7 +14,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-root, port, rules_file = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+root, port, rules_file = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
 gamedir = root / port
 rules = json.loads(Path(rules_file).read_text())
 

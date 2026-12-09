@@ -1,0 +1,35 @@
+#!/bin/bash
+
+XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+
+if [ -d "/opt/system/Tools/PortMaster/" ]; then
+  controlfolder="/opt/system/Tools/PortMaster"
+elif [ -d "/opt/tools/PortMaster/" ]; then
+  controlfolder="/opt/tools/PortMaster"
+elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then
+  controlfolder="$XDG_DATA_HOME/PortMaster"
+else
+  controlfolder="/roms/ports/PortMaster"
+fi
+
+source $controlfolder/control.txt
+[ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
+get_controls
+
+GAMEDIR="/$directory/ports/endlesssky"
+
+cd "$GAMEDIR"
+> "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
+
+$ESUDO chmod +x "$GAMEDIR/endless-sky.${DEVICE_ARCH}"
+
+# Saves, pilots, plugins and preferences go to conf/ (-c). First run starts fullscreen.
+mkdir -p "$GAMEDIR/conf"
+[ -f "$GAMEDIR/conf/preferences.txt" ] || echo "fullscreen 1" > "$GAMEDIR/conf/preferences.txt"
+
+# Gamepad to keyboard and mouse: Endless Sky has no controller support
+$GPTOKEYB "endless-sky.${DEVICE_ARCH}" -c "$GAMEDIR/endless-sky.gptk" &
+pm_platform_helper "$GAMEDIR/endless-sky.${DEVICE_ARCH}"
+SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./endless-sky.${DEVICE_ARCH} -c "$GAMEDIR/conf"
+
+pm_finish

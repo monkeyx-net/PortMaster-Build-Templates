@@ -1,0 +1,52 @@
+## Notes
+
+Endless Sky is a free, GPL-3 space exploration, trading and combat game by
+Michael Zahniser and the Endless Sky contributors: https://endless-sky.github.io/
+Image and sound credits are in `licenses/LICENSE.endless-sky-assets.txt`.
+
+Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
+1024x768 and up; on smaller screens this build shrinks the interface to fit,
+so text is small at 640x480.
+
+Saves, pilots, preferences and plugins are kept in `endlesssky/conf/`.
+Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
+
+## Controls
+
+| Button | Action |
+|--|--|
+| Left stick | Steer / Thrust |
+| D-pad | Steer / Thrust |
+| Right stick | Mouse |
+| A | Click |
+| B | Enter |
+| X | Fire secondary |
+| Y | Land |
+| L1 | Next target |
+| R1 | Fire primary |
+| L2 | Afterburner |
+| R2 | Hyperspace jump |
+| L3 | Map |
+| R3 | Player info |
+| Start | Menu |
+| Select + A | Board |
+| Select + B | Hail |
+| Select + X | Select secondary |
+| Select + Y | Scan |
+| Select + L1 | Nearest hostile |
+| Select + R1 | Deploy fighters |
+| Select + L2 | Cloak |
+| Select + R2 | Pause |
+
+Up thrusts, Down turns to reverse, Left and Right turn. The gamepad is mapped to
+keyboard and mouse by `endless-sky.gptk`; the keys the buttons send are the
+game's defaults, so changing a key in the game's controls menu moves it off the
+button.
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [endless-sky/endless-sky](https://github.com/endless-sky/endless-sky). The recipe folder [recipes/ports/endlesssky](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/endlesssky) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cmake --build build
+```
