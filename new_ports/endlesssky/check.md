@@ -1,14 +1,13 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --fix` on 2026-12-09 13:21, commit 114a10054.
+`check_port.sh endlesssky --fix --fix-license` on 2026-12-09 14:09, commit 886c97a.
 
-**Result: ok, 0 warning(s)**
+**Result: ok, 1 warning(s)**
+
+## Warnings
+
+- pmcheck structure.too-many-files (WARN): 7414 files in the package (limit 100). Pack the bulk data into a .tar.gz extracted on first launch. Largest folders by file count: images, sounds, data. Fix: Leave the binary, the library folder (libs.aarch64/, libs/), licenses/ and the control .ini outside the archive.
 
 ## Fixed by --fix
 
-- set attr.min_glibc from "" to "2.29" (endless-sky.aarch64 needs GLIBC_2.29)
-
-## Notes
-
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)
+- Endless Sky.sh:22: change "> file" to ": > file" (SC2188)
