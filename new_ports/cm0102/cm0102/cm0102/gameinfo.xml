@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./CM0102 Bosman Edition.sh</path>
+    <name>CM 01/02 Bosman Edition</name>
+    <desc>Championship Manager 01/02 (3.9.68), recompiled function by function into native code. Any season from 2001/02 to 2026/27 with its own database, rules and competitions.</desc>
+    <releasedate>20011019T000000</releasedate>
+    <developer>Sports Interactive</developer>
+    <publisher>Eidos Interactive</publisher>
+    <genre>Sports</genre>
+    <image>./cm0102/cover.png</image>
+  </game>
+</gameList>
