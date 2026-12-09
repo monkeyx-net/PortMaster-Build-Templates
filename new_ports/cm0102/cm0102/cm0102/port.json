@@ -1,0 +1,36 @@
+{
+  "version": 4,
+  "name": "cm0102.zip",
+  "items": [
+    "CM0102 Bosman Edition.sh",
+    "cm0102"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "CM 01/02 Bosman Edition",
+    "porter": [
+      "maxevans60",
+      "monkeyx-net"
+    ],
+    "desc": "Championship Manager 01/02 (3.9.68), recompiled function by function into native code. Any season from 2001/02 to 2026/27 with its own database, rules and competitions.",
+    "desc_md": null,
+    "inst": "Requires the game files. Copy the game folder of a CM 01/02 Bosman Edition download (it holds cm0102.exe and the Data folder) to ports/cm0102/game/.",
+    "inst_md": null,
+    "genres": [
+      "sports",
+      "simulation"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "free",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": ""
+  }
+}
