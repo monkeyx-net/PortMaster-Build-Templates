@@ -37,6 +37,11 @@ mkdir -p "$GAMEDIR/saves"
 bind_directories "$XDG_DATA_HOME/cm0102" "$GAMEDIR/saves"
 [ -f "$GAMEDIR/saves/settings.txt" ] || echo "display = classic" > "$GAMEDIR/saves/settings.txt"
 
+# The pointer moves in pixels: faster on wide screens so it crosses them in the same time
+if [ "${DISPLAY_WIDTH:-640}" -gt 1280 ]; then
+  sed -i "s/^deadzone_scale = .*/deadzone_scale = 18/" "$GAMEDIR/cm0102.ini"
+fi
+
 $GPTOKEYB2 "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.ini" &
 pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH} --game "$GAMEDIR/game"
