@@ -20,3 +20,11 @@ Settings, saves (`ge007.eep`) and `ge007.ini` are kept in `data/`. Press Select 
 | L3 | Crouch |
 | Start | Pause |
 | Select | Options menu |
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [jkdansereau/goldeneye-pc-port](https://github.com/jkdansereau/goldeneye-pc-port). The recipe folder [recipes/ports/goldeneye](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/goldeneye) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cmake -S . -B build-pc -DROMID=ntsc-final
+```

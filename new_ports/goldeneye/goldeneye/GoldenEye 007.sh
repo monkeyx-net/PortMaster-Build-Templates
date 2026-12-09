@@ -19,7 +19,7 @@ get_controls
 
 GAMEBINARY=ge007
 GAMEDIR=/$directory/ports/goldeneye
-> "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
+: > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
 cd $GAMEDIR
 
