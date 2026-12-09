@@ -1,26 +1,17 @@
 # check_port: cm0102
 
-`check_port.sh cm0102 --test` on 2026-12-09 18:18, commit 0b3b0607c.
+`check_port.sh cm0102 --fix --fix-license` on 2026-12-09 18:39, commit b930c8f.
 
-**Result: dry run, changes: 1 for --fix; 2 error(s) left, 4 warning(s)**
-
-## Errors
-
-- gameinfo.xml \<image> ./cm0102/cover.png does not exist
-- licenses/ is empty
+**Result: ok, 4 warning(s)**
 
 ## Warnings
 
-- no aarch64 binaries in new_ports/cm0102/cm0102/cm0102 (not built yet?)
-- README.md doesn't follow the template (## Notes / ## Controls / ## Compile): missing ## Compile. https://portmaster.games/tools/markdown-generator/ builds one
-- no screenshot.png (make_images.sh creates a placeholder)
-- no cover.png (make_images.sh creates a placeholder)
+- screenshot.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- cover.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- pmcheck ini.mouse-config (WARN): cm0102/cm0102.ini: Stick mouse without the standard [config] block (missing deadzone_mode, deadzone_scale, deadzone_x, deadzone_y); the cursor drifts.
+- pmcheck ini.mouse-hires (INFO): cm0102/cm0102.ini: The cursor moves the same number of pixels on every screen, so on 1080p devices (RP5, Odin 2 and similar) it crosses the screen about three times slower than on 640x480 and feels sluggish. A speed bump for wide screens in the launch script fixes that. Fix: Before the $GPTOKEYB2 line:
 
-## To fix with --fix
+## Fixed by --fix
 
+- set attr.min_glibc from "" to "2.29" (cm0102.aarch64 needs GLIBC_2.29)
 - add ## Compile section to README.md
-
-## Notes
-
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)

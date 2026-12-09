@@ -23,3 +23,11 @@ The game starts in the classic 800x600 layout. Widescreen (1280x800) can be chos
 | L2 (hold) | Slow pointer |
 | R2 | Type text: Up/Down choose a letter, Right/A add it, Left/B delete, Start/R2 done, Select cancel |
 | Start | Enter |
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [https://github.com/maxevans60/cm0102-bosman-edition/archive/refs/tags/v0.8.2.tar.gz](https://github.com/maxevans60/cm0102-bosman-edition/archive/refs/tags/v0.8.2.tar.gz). The recipe folder [recipes/ports/cm0102](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/cm0102) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cmake --build build --target cm0102_recomp
+```
