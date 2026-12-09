@@ -1,0 +1,5 @@
+Copy these from your own copy of Mobil 1 Rally Championship (1999):
+
+  RAL.EXE
+  files/   (the whole folder)
+  var/     (the whole folder; it also holds your saves)

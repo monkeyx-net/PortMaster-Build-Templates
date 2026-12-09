@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "name": "rallychampionship.zip",
+  "items": [
+    "Rally Championship.sh",
+    "rallychampionship"
+  ],
+  "items_opt": null,
+  "attr": {
+    "title": "Rally Championship",
+    "porter": [
+      "novocast",
+      "monkeyx-net"
+    ],
+    "desc": "A reimplementation of the 1999 PC rally game Mobil 1 Rally Championship by Magnetic Fields: long point-to-point stages through Britain's forests and hills, with the original's handling, physics, damage and race rules.",
+    "desc_md": null,
+    "inst": "Requires your own copy of the original PC game. Copy RAL.EXE and the files and var folders into ports/rallychampionship/game/.",
+    "inst_md": null,
+    "genres": [
+      "racing"
+    ],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": "2.29"
+  }
+}

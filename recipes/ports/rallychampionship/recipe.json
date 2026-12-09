@@ -1,0 +1,14 @@
+{
+  "recipe_version": 1,
+  "name": "rallychampionship.zip",
+  "port_json": "new_ports/rallychampionship/rallychampionship/rallychampionship/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "rally",
+    "port_build": "cmake --build build --target rally",
+    "port_checksum": "ff26716a3cc6c3c19bcd43792440b2298be94d26fbea93f6c70b4e14f34830c2",
+    "port_url": "novocast/rally-championship-remaster",
+    "port_download": "https://github.com/novocast/rally-championship-remaster/archive/refs/tags/v1.1.0.tar.gz",
+    "port_version": "v1.1.0"
+  }
+}

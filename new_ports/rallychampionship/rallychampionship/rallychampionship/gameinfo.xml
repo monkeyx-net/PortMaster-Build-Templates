@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Rally Championship.sh</path>
+    <name>Rally Championship</name>
+    <desc>A reimplementation of the 1999 PC rally game Mobil 1 Rally Championship by Magnetic Fields: long point-to-point stages through Britain's forests and hills, with the original's handling, physics, damage and race rules. Requires your own copy of the original game.</desc>
+    <releasedate>19991101T000000</releasedate>
+    <developer>Magnetic Fields</developer>
+    <publisher>Actualize</publisher>
+    <genre>Racing</genre>
+    <image>./rallychampionship/cover.png</image>
+  </game>
+</gameList>
