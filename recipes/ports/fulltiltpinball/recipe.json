@@ -1,0 +1,19 @@
+{
+  "recipe_version": 1,
+  "name": "fulltiltpinball.zip",
+  "port_json": "new_ports/fulltiltpinball/fulltiltpinball/fulltiltpinball/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "SpaceCadetPinball",
+    "port_build": "cmake --build build -j",
+    "port_checksum": "c6baae8b7dd402416573bd26c90b6dc78ee052216649a5b62b125da43d14f3df",
+    "port_url": "Excelsies/FullTiltPinball-Native",
+    "port_download": "https://github.com/Excelsies/FullTiltPinball-Native/archive/1cc40da04a5c3f3605e9998cfee07ee5b31887cd.zip",
+    "port_version": "commit:1cc40da"
+  },
+  "test": {
+    "delay": 15,
+    "keys": "start",
+    "needs_data": "CADET/CADET.DAT DRAGON/DRAGON.DAT PIRATES/PIRATES.DAT"
+  }
+}

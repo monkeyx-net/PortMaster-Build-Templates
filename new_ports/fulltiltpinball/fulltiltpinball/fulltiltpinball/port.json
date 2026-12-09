@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "name": "fulltiltpinball.zip",
+  "items": [
+    "Full Tilt Pinball.sh",
+    "fulltiltpinball"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Full Tilt! Pinball",
+    "porter": [
+      "Excelsies",
+      "monkeyx-net"
+    ],
+    "desc": "All three tables of Full Tilt! Pinball (1995): Space Cadet, Dragon's Keep and Skulduggery, running natively on the SpaceCadetPinball decompilation.",
+    "desc_md": null,
+    "inst": "Requires your own copy of Full Tilt! Pinball. Copy the CADET, DRAGON and PIRATES folders from the CD into ports/fulltiltpinball/.",
+    "inst_md": null,
+    "genres": [
+      "casino/card"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": "2.29"
+  }
+}
