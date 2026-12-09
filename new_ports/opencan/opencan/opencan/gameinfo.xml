@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./OpenCan.sh</path>
+    <name>OpenCan</name>
+    <desc>OpenCan is an open source rebuild of Worms 2 (1997) in Rust: hotseat and computer matches, all 45 missions, action replays, editors and online play. It plays with the data of your own copy of Worms 2.</desc>
+    <releasedate>20261127T000000</releasedate>
+    <developer>krazyjakee</developer>
+    <publisher>krazyjakee</publisher>
+    <genre>Strategy</genre>
+    <image>./opencan/cover.png</image>
+  </game>
+</gameList>

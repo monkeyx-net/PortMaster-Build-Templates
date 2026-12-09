@@ -1,0 +1,14 @@
+{
+  "recipe_version": 1,
+  "name": "opencan.zip",
+  "port_json": "new_ports/opencan/opencan/opencan/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "opencan",
+    "port_build": "cargo build --release --locked -p w2-client",
+    "port_checksum": "566d22d111bf6577ef94b7b10b86f19e40b55d0e2baf4e0a31ae7bc7f13ab635",
+    "port_url": "krazyjakee/OpenCan",
+    "port_download": "https://github.com/krazyjakee/OpenCan/archive/refs/tags/v0.2.3.tar.gz",
+    "port_version": "v0.2.3"
+  }
+}
