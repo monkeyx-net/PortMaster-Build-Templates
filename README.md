@@ -15,6 +15,7 @@ _Last checked: 2026-12-09_
 | -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
 | -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
+| -- | goldeneye | 🟢 | v0.7.0 | 2026-12-09 | -- |
 | -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
 | -- | lancommander | 🟢 | v2.2.1 | 2026-12-05 | -- |
@@ -42,7 +43,7 @@ _Last checked: 2026-12-09_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 33 &nbsp; 🟢 OK: 26 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 34 &nbsp; 🟢 OK: 27 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
