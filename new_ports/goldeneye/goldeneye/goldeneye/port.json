@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "goldeneye.zip",
+  "items": [
+    "GoldenEye 007.sh",
+    "goldeneye"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "GoldenEye 007",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "Native PC port of GoldenEye 007 (N64, 1997), built from the n64decomp decompilation. Not an emulator.",
+    "desc_md": null,
+    "inst": "Copy your US GoldenEye 007 ROM (.z64, SHA-1 abe01e4aeb033b6c0836819f549c791b26cfde83) to ports/goldeneye/data. The first launch converts it, which takes a while.",
+    "inst_md": null,
+    "genres": [
+      "fps"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": "2.29"
+  }
+}
