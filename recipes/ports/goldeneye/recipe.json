@@ -1,0 +1,19 @@
+{
+  "recipe_version": 1,
+  "name": "goldeneye.zip",
+  "port_json": "new_ports/goldeneye/goldeneye/goldeneye/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "ge007",
+    "port_build": "cmake -S . -B build-pc -DROMID=ntsc-final",
+    "port_checksum": "e41bf991ef7ccabafe9b5f4b50313eaa1d2e8daac4db2f793be7f7a77d70ebf9",
+    "port_url": "jkdansereau/goldeneye-pc-port",
+    "port_download": "https://github.com/jkdansereau/goldeneye-pc-port/archive/refs/tags/v0.7.0.tar.gz",
+    "port_version": "v0.7.0"
+  },
+  "test": {
+    "delay": 40,
+    "keys": "start",
+    "needs_data": "data/ge007.ntsc-final.z64"
+  }
+}

@@ -1,0 +1,22 @@
+## Notes
+Native port of GoldenEye 007 (N64) by [jkdansereau](https://github.com/jkdansereau/goldeneye-pc-port), built on the [n64decomp/007](https://github.com/n64decomp/007) decompilation and the Perfect Dark PC port's renderer.
+
+Copy your US ROM (`.z64`, SHA-1 `abe01e4aeb033b6c0836819f549c791b26cfde83`) to `ports/goldeneye/data/` (or `ports/goldeneye/`). The launcher renames it to `ge007.ntsc-final.z64`. The first launch converts model and level data from it into `data/`, which takes a while on slower devices.
+
+Settings, saves (`ge007.eep`) and `ge007.ini` are kept in `data/`. Press Select for the options menu.
+
+## Controls
+
+| Button | Action |
+|--|--|
+| Left Analog | Move / strafe |
+| Right Analog | Aim / look |
+| R2 | Fire |
+| L2 / L1 | Aim mode |
+| A | Use |
+| X | Reload |
+| Y | Change weapon |
+| B | Watch / gadgets |
+| L3 | Crouch |
+| Start | Pause |
+| Select | Options menu |

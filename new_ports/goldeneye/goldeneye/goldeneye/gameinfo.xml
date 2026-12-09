@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./GoldenEye 007.sh</path>
+    <name>GoldenEye 007</name>
+    <desc>Native PC port of GoldenEye 007 (N64, 1997), built from the n64decomp decompilation.</desc>
+    <releasedate>19970825T000000</releasedate>
+    <developer>Rare</developer>
+    <publisher>Nintendo</publisher>
+    <genre>FPS</genre>
+    <image>./goldeneye/cover.png</image>
+  </game>
+</gameList>
