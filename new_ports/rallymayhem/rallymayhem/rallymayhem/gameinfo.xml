@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Rally Mayhem.sh</path>
+    <name>Rally Mayhem</name>
+    <desc>A tiny top-down racing game for 1-5 local players, inspired by Grand Prix Simulator (Amstrad CPC) and Rally Cross Challenge (Amiga). 50 single-screen tracks in sets of five, CPU cars, pixel-exact collisions and bonus weapons fired ahead or behind.</desc>
+    <releasedate>20261117T000000</releasedate>
+    <developer>rsn8887</developer>
+    <publisher>rsn8887</publisher>
+    <genre>Racing</genre>
+    <image>./rallymayhem/cover.png</image>
+  </game>
+</gameList>

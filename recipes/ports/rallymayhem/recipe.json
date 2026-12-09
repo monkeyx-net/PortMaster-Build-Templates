@@ -1,0 +1,21 @@
+{
+  "recipe_version": 1,
+  "name": "rallymayhem.zip",
+  "port_json": "new_ports/rallymayhem/rallymayhem/rallymayhem/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "rallymayhem",
+    "port_build": "cmake --build /tmp/rallymayhem-build",
+    "port_checksum": "9d29e3697c3b69b7db2ec83d46747ce9fe9f982e4dc6ac414396ae0bbded08b0",
+    "port_url": "rsn8887/RallyMayhem",
+    "port_download": "https://github.com/rsn8887/RallyMayhem/archive/refs/tags/v1.3.0.tar.gz",
+    "port_version": "v1.3.0"
+  },
+  "screenshot": {
+    "delay": 8
+  },
+  "test": {
+    "delay": 10,
+    "keys": "start 5"
+  }
+}
