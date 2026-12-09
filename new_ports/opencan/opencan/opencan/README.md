@@ -22,3 +22,11 @@ Settings, teams, replays and progress are kept in `ports/opencan/conf/`.
 | R3 | Left click (choose a map target) |
 | L3 | Right click (weapon menu) |
 | Start | Pause |
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [krazyjakee/OpenCan](https://github.com/krazyjakee/OpenCan). The recipe folder [recipes/ports/opencan](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/opencan) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cargo build --release --locked -p w2-client
+```
