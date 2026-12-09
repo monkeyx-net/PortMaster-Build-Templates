@@ -57,9 +57,6 @@ otr_check() {
     fi
 }
 
-# Temporary swap for rom extraction on <=1GB devices (swap_on/swap_off)
-source "$GAMEDIR/swap.txt"
-
 # --------------------- END FUNCTIONS ---------------------
 
 # Launcher (Love2D): Anchor player name / room ID, frame rate and N64 low-res mode;
@@ -77,8 +74,6 @@ fi
 # Perform functions
 unzip_assets
 otr_check
-swap_on
-trap 'swap_off; pm_message_end' EXIT
 
 # torch writes the finished o2r to $TMPDIR before copying it here; /tmp is RAM (tmpfs) on most CFWs
 if [ ${#ROMS[@]} -gt 0 ]; then
@@ -93,7 +88,6 @@ pm_platform_helper "soh.elf.${DEVICE_ARCH}" >/dev/null
 ./soh.elf.${DEVICE_ARCH} "${ROMS[@]}"
 
 # Cleanup
-swap_off
 rm -rf "$GAMEDIR/tmp"
 rm -rf "$GAMEDIR/logs/"
 pm_finish

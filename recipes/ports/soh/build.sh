@@ -43,6 +43,8 @@ git submodule update --init
 # torch builds the whole O2R in RAM (and never frees it), which runs 1GB devices out of memory
 # during rom extraction; replace its writer with one that streams entries straight to the file.
 cp "${CDIR}/recipes/ports/soh/torch/ZWrapper.h" "${CDIR}/recipes/ports/soh/torch/ZWrapper.cpp" torch/src/archive/
+# It also keeps every parsed yaml, asset and exported buffer until the end; free them once exported.
+git -C torch apply "${CDIR}/recipes/ports/soh/torch/memory.patch" || { echo "Error: torch memory.patch did not apply"; exit 1; }
 
 # Ubuntu 20.04 builder ships libstdc++-10 which lacks std::bit_cast (C++20, libstdc++-11+).
 # Provide a shim backed by clang's __builtin_bit_cast.
