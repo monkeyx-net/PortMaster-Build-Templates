@@ -1,8 +1,8 @@
 # check_port: soh
 
-`check_port.sh soh --test` on 2026-12-09 21:58, commit bac653a43.
+`check_port.sh soh --fix --fix-license` on 2026-12-09 22:26, commit 252b7ae.
 
-**Result: dry run, changes: none; 0 error(s) left, 7 warning(s)**
+**Result: ok, 7 warning(s)**
 
 ## Warnings
 
@@ -16,6 +16,5 @@
 
 ## Notes
 
-- shellcheck not installed, launcher lint skipped
-- aarch64 loads from libs.aarch64: libbz2.so.1 libcrypto.so.1.1 liblzma.so.5 libogg.so.0 libopusfile.so.0 libopus.so.0 libSDL2_net-2.0.so.0 libtheoradec.so.1 libzip.so.5
-- x86_64 loads from libs.x86_64: libbz2.so.1.0 liblzma.so.5 libogg.so.0 libopusfile.so.0 libopus.so.0 libSDL2_net-2.0.so.0 libzip.so.5
+- aarch64 loads from libs.aarch64: libSDL2_net-2.0.so.0 libbz2.so.1 libcrypto.so.1.1 liblzma.so.5 libogg.so.0 libopus.so.0 libopusfile.so.0 libtheoradec.so.1 libzip.so.5
+- x86_64 loads from libs.x86_64: libSDL2_net-2.0.so.0 libbz2.so.1.0 liblzma.so.5 libogg.so.0 libopus.so.0 libopusfile.so.0 libzip.so.5
