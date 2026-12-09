@@ -35,28 +35,28 @@ python3 scripts/gen_romassets.py u || exit 1
 ${PORT_BUILD} -DCMAKE_BUILD_TYPE=RelWithDebInfo "${CPU_FLAGS[@]}" -DGL_LIBRARY=dl -DGE_BUILD_HASH="${TAG}" || exit 1
 cmake --build build-pc -j"$(nproc)" || exit 1
 
-# The game needs model/level data converted from the user's ROM (pure-Python converter).
-# Freeze it with PyInstaller as upstream's release does, so devices don't need Python.
+# The game needs data converted from the user's ROM by upstream's Python converter: freeze it as
+# upstream's release does, with its emit scripts and source files inside (not ~550 loose files).
 # The builders have no pip; bootstrap it from upstream's hash-pinned zipapp.
 curl -fsSL -o /tmp/pip.pyz https://bootstrap.pypa.io/pip/zipapp/pip-24.0.pyz || exit 1
 echo "1af141650f2b1e71bf9d856db74324042b4bfe3a36c37f8c2b3e2d8d6b3da411  /tmp/pip.pyz" | sha256sum -c || exit 1
 python3 /tmp/pip.pyz install --quiet --target /tmp/pyi "pyinstaller<7" || exit 1
-PYTHONPATH=/tmp/pyi python3 -m PyInstaller --onefile --noconfirm --clean --name ge007-convert \
-  --distpath build-pyinst/dist --workpath build-pyinst --specpath build-pyinst \
-  tools_pc/dist/prepare-assets/prepare-assets.py || exit 1
-
-# prepare-assets/: the converter and the files it reads, as tools_pc/bundle-linux.sh lays them out
-PREP="${DIST}/prepare-assets"
-mkdir -p "$PREP/vendor/scripts" "$PREP/vendor/assets/obseg" "$PREP/vendor/port/src"
-cp build-pyinst/dist/ge007-convert "$PREP/ge007-convert.${ARCH}"
-cp tools_pc/dist/prepare-assets/prepare-assets.py tools_pc/d43_emit.py tools_pc/d69_emit.py \
-  tools_pc/d88_emit.py tools_pc/d88_propdefs.py tools_pc/modprepare.py tools_pc/modtable.py \
-  tools_pc/modtextures.py tools_pc/modprops.py "$PREP/"
-cp scripts/filelist.u.csv scripts/filelist.e.csv scripts/filelist.j.csv scripts/gen_romassets.py "$PREP/vendor/scripts/"
+PREP="$(pwd)/build-convert"
+mkdir -p "$PREP/vendor/scripts" "$PREP/vendor/assets/obseg"
+cp tools_pc/d43_emit.py tools_pc/d69_emit.py tools_pc/d88_emit.py tools_pc/d88_propdefs.py "$PREP/"
+cp scripts/filelist.u.csv scripts/filelist.e.csv scripts/filelist.j.csv "$PREP/vendor/scripts/"
 cp assets/obseg/file_resource_table.inc.c "$PREP/vendor/assets/obseg/"
 find assets -iname 'modelfileheader.inc.c' -print0 | xargs -0 -I{} cp --parents {} "$PREP/vendor/"
-cp port/src/romassets_u.s port/src/romassets_e.s port/src/romassets_j.s "$PREP/vendor/port/src/"
-"$PREP/ge007-convert.${ARCH}" --check-imports || exit 1
+# Frozen, look for them in the unpacked bundle rather than next to the executable
+P=tools_pc/dist/prepare-assets/prepare-assets.py
+sed -i 's|^    HERE = Path(sys.executable).resolve().parent$|    HERE = Path(sys._MEIPASS)|' "$P"
+grep -q 'HERE = Path(sys._MEIPASS)' "$P" || { echo "Error: converter path patch did not apply"; exit 1; }
+PYTHONPATH=/tmp/pyi python3 -m PyInstaller --onefile --noconfirm --clean --name ge007-convert \
+  --distpath build-pyinst/dist --workpath build-pyinst --specpath build-pyinst \
+  --add-data "${PREP}:." "$P" || exit 1
+mkdir -p "${DIST}"
+cp build-pyinst/dist/ge007-convert "${DIST}/ge007-convert.${ARCH}"
+"${DIST}/ge007-convert.${ARCH}" --check-imports || exit 1
 
 cp "build-pc/${PORT_EXE}.${ARCH}" "${DIST}/${PORT_EXE}.${ARCH}" || exit 1
 strip "${DIST}/${PORT_EXE}.${ARCH}" || true

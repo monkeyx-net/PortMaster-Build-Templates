@@ -35,21 +35,22 @@ if [ ! -f "$ROM" ]; then
   done
 fi
 if [ ! -f "$ROM" ]; then
-  echo "No US GoldenEye 007 ROM (.z64) found in $GAMEDIR/data"
-  pm_finish
+  pm_show_error "Copy your US GoldenEye 007 ROM (.z64) to ports/goldeneye/data and launch the game again." --title "ROM missing"
   exit 1
 fi
 
-chmod +x "$GAMEBINARY.${DEVICE_ARCH}" "prepare-assets/ge007-convert.${DEVICE_ARCH}"
+chmod +x "$GAMEBINARY.${DEVICE_ARCH}" "ge007-convert.${DEVICE_ARCH}"
 
 # First run: convert the model and level data from the ROM into data/
 if [ ! -f data/pcmodels-ntsc-final/pcmodels.bin ] || [ ! -f data/pccg-ntsc-final/pccg.bin ]; then
-  "./prepare-assets/ge007-convert.${DEVICE_ARCH}" --rom "$ROM" --out "$GAMEDIR" || { pm_finish; exit 1; }
+  pm_message "Converting the game data from your ROM. This only happens once." --title "First launch"
+  if ! "./ge007-convert.${DEVICE_ARCH}" --rom "$ROM" --out "$GAMEDIR"; then
+    pm_show_error "The ROM could not be converted, see ports/goldeneye/log.txt." --title "Conversion failed"
+    exit 1
+  fi
 fi
 
-# libmali only provides GLES, so use the game's GLES 3.0 renderer on every aarch64 device.
-# The game doesn't recognise Mali/Adreno as low-end; GE_FAKE_LOWEND applies its low-end
-# defaults (1.0x draw/LOD distance, no MSAA) once, on the first run.
+# GLES renderer (libmali has no desktop GL); GE_FAKE_LOWEND: the game's 1.0x draw distance, no-MSAA defaults
 if [ "$DEVICE_ARCH" = "aarch64" ]; then
   GLARGS="--gl-version 3.0es"
   export GE_FAKE_LOWEND=1

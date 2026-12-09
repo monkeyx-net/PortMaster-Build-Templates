@@ -28,3 +28,5 @@ Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaste
 ```sh
 cmake -S . -B build-pc -DROMID=ntsc-final
 ```
+
+`ge007-convert.<arch>` is upstream's ROM converter (`tools_pc/dist/prepare-assets/prepare-assets.py` and the `tools_pc/d43/d69/d88` emit scripts it runs), frozen with PyInstaller as in upstream's Linux release, so devices don't need Python.
