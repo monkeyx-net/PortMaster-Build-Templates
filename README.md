@@ -32,6 +32,7 @@ _Last checked: 2026-12-09_
 | -- | opentennis | 🟢 | v2.3.0 | 2026-12-08 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
+| -- | rallychampionship | 🟢 | v1.1.0 | 2026-12-09 | -- |
 | -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
 | Shamogu | shamogu | 🔵 | v1.6.0 | 2026-09-25 | 2026-08-21 |
 | Space Invaders Part 2 | sip2 | 🔵 | commit:8ce398a | 2026-10-15 | 2026-03-17 |
@@ -43,7 +44,7 @@ _Last checked: 2026-12-09_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 34 &nbsp; 🟢 OK: 27 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 35 &nbsp; 🟢 OK: 28 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
