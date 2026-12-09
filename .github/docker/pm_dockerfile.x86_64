@@ -49,6 +49,7 @@ RUN apt-get update && \
       libopusfile-dev \
       libpkgconf-dev \
       libpng-dev \
+      libpython3-dev \
       libsdl-image1.2-dev \
       libsdl-mixer1.2-dev \
       libsdl2-net-dev \
