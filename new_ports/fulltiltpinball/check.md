@@ -1,26 +1,16 @@
 # check_port: fulltiltpinball
 
-`check_port.sh fulltiltpinball --test` on 2026-12-09 17:32, commit 4bdaabd53.
+`check_port.sh fulltiltpinball --fix --fix-license` on 2026-12-09 17:59, commit 979f4b5.
 
-**Result: dry run, changes: 1 for --fix; 2 error(s) left, 4 warning(s)**
-
-## Errors
-
-- gameinfo.xml \<image> ./fulltiltpinball/cover.png does not exist
-- no licenses/ folder
+**Result: ok, 3 warning(s)**
 
 ## Warnings
 
-- no aarch64 binaries in new_ports/fulltiltpinball/fulltiltpinball/fulltiltpinball (not built yet?)
-- README.md doesn't follow the template (## Notes / ## Controls / ## Compile): missing ## Compile. https://portmaster.games/tools/markdown-generator/ builds one
-- no screenshot.png (make_images.sh creates a placeholder)
-- no cover.png (make_images.sh creates a placeholder)
+- screenshot.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- cover.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- pmcheck port.json.store (INFO): fulltiltpinball/port.json: availability is "paid" but store is empty. The store page of a game that is sold goes in port.json's `store` list (278 of the 292 paid ports in the catalog have one), so players can find where to buy it. Fix: "store": [{"name": "Steam", "gameurl": "https://store.steampowered.com/app/\<id>/", "developerurl": "https://\<developer site>/"}]
 
-## To fix with --fix
+## Fixed by --fix
 
+- set attr.min_glibc from "" to "2.29" (SpaceCadetPinball.aarch64 needs GLIBC_2.29)
 - add ## Compile section to README.md
-
-## Notes
-
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)

@@ -27,3 +27,11 @@ Choose the table in the menu bar under Options > Table: L2 shows the menu bar, X
 | L2 | Show/hide the menu bar |
 | X | Open the menu bar |
 | Select | Quit |
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [Excelsies/FullTiltPinball-Native](https://github.com/Excelsies/FullTiltPinball-Native). The recipe folder [recipes/ports/fulltiltpinball](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/fulltiltpinball) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cmake --build build -j
+```
