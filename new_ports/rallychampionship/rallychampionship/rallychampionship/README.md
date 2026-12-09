@@ -33,3 +33,11 @@ The code is licensed PolyForm Noncommercial 1.0.0 and the replacement art in
 | Select + Start | Quit |
 
 Buttons are by position (Xbox layout): A is the bottom face button.
+
+## Compile
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [novocast/rally-championship-remaster](https://github.com/novocast/rally-championship-remaster). The recipe folder [recipes/ports/rallychampionship](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/rallychampionship) holds `build.sh`, which reads `recipe.json` and applies the patches and files in that folder before running the build command:
+
+```sh
+cmake --build build --target rally
+```

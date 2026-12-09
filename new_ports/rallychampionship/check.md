@@ -1,26 +1,16 @@
 # check_port: rallychampionship
 
-`check_port.sh rallychampionship --test` on 2026-12-09 16:52, commit fcbe0c1b8.
+`check_port.sh rallychampionship --fix --fix-license` on 2026-12-09 17:26, commit 78a813d.
 
-**Result: dry run, changes: 1 for --fix; 2 error(s) left, 4 warning(s)**
-
-## Errors
-
-- gameinfo.xml \<image> ./rallychampionship/cover.png does not exist
-- licenses/ is empty
+**Result: ok, 3 warning(s)**
 
 ## Warnings
 
-- no aarch64 binaries in new_ports/rallychampionship/rallychampionship/rallychampionship (not built yet?)
-- README.md doesn't follow the template (## Notes / ## Controls / ## Compile): missing ## Compile. https://portmaster.games/tools/markdown-generator/ builds one
-- no screenshot.png (make_images.sh creates a placeholder)
-- no cover.png (make_images.sh creates a placeholder)
+- screenshot.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- cover.png is a generated placeholder: replace it before submitting (test_port.sh --screenshot DEV)
+- pmcheck port.json.store (INFO): rallychampionship/port.json: availability is "paid" but store is empty. The store page of a game that is sold goes in port.json's `store` list (278 of the 292 paid ports in the catalog have one), so players can find where to buy it. Fix: "store": [{"name": "Steam", "gameurl": "https://store.steampowered.com/app/\<id>/", "developerurl": "https://\<developer site>/"}]
 
-## To fix with --fix
+## Fixed by --fix
 
+- set attr.min_glibc from "" to "2.29" (rally.aarch64 needs GLIBC_2.29)
 - add ## Compile section to README.md
-
-## Notes
-
-- shellcheck not installed, launcher lint skipped
-- pmcheck is not installed, skipped (pipx install git+https://github.com/PortsMaster/pmcheck)
