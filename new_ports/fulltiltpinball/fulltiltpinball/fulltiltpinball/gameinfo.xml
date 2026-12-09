@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Full Tilt Pinball.sh</path>
+    <name>Full Tilt! Pinball</name>
+    <desc>All three tables of Full Tilt! Pinball (1995): Space Cadet, Dragon's Keep and Skulduggery, running natively on the SpaceCadetPinball decompilation.</desc>
+    <releasedate>19951001T000000</releasedate>
+    <developer>Cinematronics</developer>
+    <publisher>Maxis</publisher>
+    <genre>Pinball</genre>
+    <image>./fulltiltpinball/cover.png</image>
+  </game>
+</gameList>
