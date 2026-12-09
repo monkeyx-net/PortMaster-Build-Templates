@@ -14,6 +14,7 @@ _Last checked: 2026-12-09_
 | -- | endlesssky | 🟢 | v0.11.4 | 2026-12-09 | -- |
 | -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
 | -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
+| -- | fulltiltpinball | 🟢 | commit:1cc40da | 2026-12-09 | -- |
 | Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
 | -- | goldeneye | 🟢 | v0.7.0 | 2026-12-09 | -- |
 | -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
@@ -27,7 +28,7 @@ _Last checked: 2026-12-09_
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
 | -- | opencan | 🟢 | v0.2.3 | 2026-12-09 | -- |
 | Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
-| -- | opensgolf | 🟢 | v0.9.17 | 2026-12-08 | -- |
+| -- | opensgolf | 🔵 | v0.9.18 | 2026-12-09 | -- |
 | -- | openswos | 🟢 | commit:aa2d9ae | 2026-12-08 | -- |
 | -- | opentennis | 🟢 | v2.3.0 | 2026-12-08 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
@@ -44,7 +45,7 @@ _Last checked: 2026-12-09_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 35 &nbsp; 🟢 OK: 28 &nbsp; 🔵 Updates: 7 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 36 &nbsp; 🟢 OK: 28 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
