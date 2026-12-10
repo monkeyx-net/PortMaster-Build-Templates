@@ -8,6 +8,9 @@ Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 1024x768 and up; on smaller screens this build shrinks the interface to fit,
 so text is small at 640x480.
 
+The game files ship as `assets*.tar.gz` and are extracted on the first run,
+which takes a few minutes.
+
 Saves, pilots, preferences and plugins are kept in `endlesssky/conf/`.
 Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 

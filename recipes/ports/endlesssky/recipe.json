@@ -11,6 +11,10 @@
     "port_download": "https://github.com/endless-sky/endless-sky/archive/refs/tags/v0.11.4.tar.gz",
     "port_version": "v0.11.4"
   },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ],
   "screenshot": {
     "delay": 25,
     "keys": "F11"

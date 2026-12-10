@@ -1,13 +1,9 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --fix --fix-license` on 2026-12-09 14:09, commit 886c97a.
+`check_port.sh endlesssky --test` on 2026-12-10 11:57, commit 2b8b83c4c.
 
-**Result: ok, 1 warning(s)**
+**Result: dry run, changes: none; 1 error(s) left, 0 warning(s)**
 
-## Warnings
+## Errors
 
-- pmcheck structure.too-many-files (WARN): 7414 files in the package (limit 100). Pack the bulk data into a .tar.gz extracted on first launch. Largest folders by file count: images, sounds, data. Fix: Leave the binary, the library folder (libs.aarch64/, libs/), licenses/ and the control .ini outside the archive.
-
-## Fixed by --fix
-
-- Endless Sky.sh:22: change "> file" to ": > file" (SC2188)
+- Endless Sky.sh runs Love2D (love_11.5) but libs.aarch64/libtheoradec.so.1 is missing (AmberELEC lacks it): add it to FILES for aarch64 in build.sh and copy it from /usr/lib/aarch64-linux-gnu

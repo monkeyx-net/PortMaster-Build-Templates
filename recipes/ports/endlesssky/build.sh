@@ -13,6 +13,11 @@ LIBDIR="/usr/lib/${ARCH}-linux-gnu"
 FLAC_VERSION=1.4.3
 ZLIB_VERSION=1.3.1
 AVIF_VERSION=v1.1.1
+# The Love2D extractor needs libtheoradec, which AmberELEC (aarch64 only) lacks
+FILES=()
+[[ ${ARCH} == "aarch64" ]] && FILES=(
+  "libtheoradec.so.1"
+)
 
 # Endless Sky is C++20, which the Ubuntu 20.04 gcc/libstdc++ lacks: on aarch64 use clang
 # with libc++ linked statically (also for FLAC++)
@@ -85,10 +90,31 @@ cmake -S . -B build -G Ninja \
 
 ${PORT_BUILD}
 
-rm -rf dist && mkdir -p dist/licenses
+rm -rf dist && mkdir -p dist/licenses "dist/libs.${ARCH}"
 cp "build/${PORT_EXE}" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}"
-cp -r data images sounds shaders credits.txt keys.txt dist/
+cp credits.txt keys.txt dist/
+for file in "${FILES[@]}"; do
+  path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
+  cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
+done
+
+# Game files (7000+ small files install slowly from the zip) go in archives that the launcher
+# extracts on first run. ~400 MB in all, so they are split (images/ per subfolder) into
+# assets<N>.tar.gz of at most ~90 MB each, under GitHub's 100 MB file limit. Sorted, fixed
+# mtime/owner and gzip -n, so both arch builds write the same archives.
+part=1 size=0 list=()
+pack() {
+  tar --sort=name --mtime='2020-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - "${list[@]}" \
+    | gzip -9n > "dist/assets${part}.tar.gz"
+  part=$((part + 1)) size=0 list=()
+}
+for d in data shaders sounds images/*; do
+  s=$(du -sm "$d" | cut -f1)
+  (( size + s > 90 && ${#list[@]} )) && pack
+  list+=("$d") size=$((size + s))
+done
+pack
 cp license.txt dist/licenses/LICENSE.endless-sky.txt
 cp copyright dist/licenses/LICENSE.endless-sky-assets.txt
 cp "${DEPS}/src/flac-${FLAC_VERSION}/COPYING.Xiph" dist/licenses/LICENSE.flac.txt
