@@ -1,5 +1,7 @@
 ## Notes
 
+This port is dedicated to Martin H.
+
 Endless Sky is a free, GPL-3 space exploration, trading and combat game by
 Michael Zahniser and the Endless Sky contributors: https://endless-sky.github.io/
 Image and sound credits are in `licenses/LICENSE.endless-sky-assets.txt`.

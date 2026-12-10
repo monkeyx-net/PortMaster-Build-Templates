@@ -306,6 +306,11 @@ jobs:
           done
           PORT_EXE="${{ steps.parse-json.outputs.port_exe }}"
           PORT_FOLDER="${{ steps.parse-json.outputs.port_folder }}"
+          # A build that ships assets*.tar.gz replaces the old set: archives an earlier build split
+          # into more parts would stay behind (as LFS pointers, the checkout has no LFS) and break extraction
+          if find artifacts -type f -name "*.tar.gz" -exec tar -tzf {} \; | grep -qE '^(\./)?assets[0-9]*\.tar\.gz$'; then
+            rm -f new_ports/${PORT_FOLDER}/${PORT_FOLDER}/${PORT_FOLDER}/assets*.tar.gz
+          fi
           find artifacts -type f -name "*.tar.gz" | while read f; do
             tar -xzf "$f" -C new_ports/${PORT_FOLDER}/${PORT_FOLDER}/${PORT_FOLDER}/
           done
