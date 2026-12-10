@@ -11,6 +11,10 @@ so text is small at 640x480.
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
 which takes a few minutes.
 
+The game's sprites take 2.4 GB of memory at full size, so the first run turns on
+"Reduce large graphics: all" and "Defer loading images" (Preferences, Settings).
+Turn them off on devices with 4 GB of RAM or more for sharper graphics.
+
 Saves, pilots, preferences and plugins are kept in `endlesssky/conf/`.
 Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 

@@ -31,9 +31,13 @@ if compgen -G "assets*.tar.gz" > /dev/null || [[ ! -d data ]]; then
   $ESUDO rm -f assets*.tar.gz
 fi
 
-# Saves, pilots, plugins and preferences go to conf/ (-c). First run starts fullscreen.
+# Saves, pilots, plugins and preferences go to conf/ (-c)
 mkdir -p "$GAMEDIR/conf"
-[ -f "$GAMEDIR/conf/preferences.txt" ] || echo "fullscreen 1" > "$GAMEDIR/conf/preferences.txt"
+PREFS="$GAMEDIR/conf/preferences.txt"
+# Defaults: fullscreen; sprites halved and land/star/planet images loaded when needed (2.4 GB at full size)
+grep -q '^fullscreen' "$PREFS" 2>/dev/null || echo 'fullscreen 1' >> "$PREFS"
+grep -q '^"Reduce large graphics"' "$PREFS" || echo '"Reduce large graphics" 2' >> "$PREFS"
+grep -q '^"Defer loading images"' "$PREFS" || echo '"Defer loading images" 1' >> "$PREFS"
 
 # Gamepad to keyboard and mouse: Endless Sky has no controller support
 $GPTOKEYB "endless-sky.${DEVICE_ARCH}" -c "$GAMEDIR/endless-sky.gptk" &
