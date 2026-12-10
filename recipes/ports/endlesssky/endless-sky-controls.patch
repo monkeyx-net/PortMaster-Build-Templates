@@ -1,0 +1,296 @@
+Controls for gptokeyb's mouse emulation on upstream Endless Sky 0.11.4.
+
+PortMaster (monkeyx-net):
+- main.cpp: the game draws the mouse cursor itself (KMSDRM devices often show no SDL cursor).
+- UI.cpp, Panel.h/.cpp: arrow keys no panel uses move the mouse to the nearest clickable zone
+  in that direction (Panel::NavigateZones), so the D-pad moves between buttons in menus.
+
+From mandresve/EndlessSky-ARM-Port (patches 0003, 0005, 0006, 0009, 0010, GPL-3.0), which make
+more screens reachable that way by registering their rows and buttons as zones:
+- ConversationPanel.cpp: pre-fill a random pilot name (no keyboard to type one).
+- DialogPanel.cpp: OK / Cancel / third button.
+- PreferencesPanel.cpp: settings, controls and plugin rows.
+- StartConditionsPanel.cpp: start scenarios.
+- GamerulesPanel.cpp: gamerule and preset rows.
+
+diff --git a/source/ConversationPanel.cpp b/source/ConversationPanel.cpp
+index b029b08..837dcca 100644
+--- a/source/ConversationPanel.cpp
++++ b/source/ConversationPanel.cpp
+@@ -482,6 +482,17 @@ void ConversationPanel::Goto(int index, int selectedChoice)
+ 	{
+ 		node = Endpoint::DECLINE;
+ 	}
++	// A name prompt: pre-fill a random name, so that a player with only a gamepad
++	// can accept it. With a keyboard it can still be edited.
++	if(node >= 0 && choices.empty() && firstName.empty() && lastName.empty())
++	{
++		auto validName = [](string name) {
++			erase_if(name, [](char c) { return !Files::IsValidCharacter(c) || c == '~'; });
++			return name;
++		};
++		firstName = validName(GameData::Phrases().Get("human names")->Get());
++		lastName = validName(GameData::Phrases().Get("family names")->Get());
++	}
+ 	this->choice = 0;
+ }
+ 
+diff --git a/source/DialogPanel.cpp b/source/DialogPanel.cpp
+index 74d4fa2..0398ff1 100644
+--- a/source/DialogPanel.cpp
++++ b/source/DialogPanel.cpp
+@@ -239,6 +239,19 @@ void DialogPanel::Draw()
+ 		}
+ 	}
+ 
++	// Register the buttons as zones too, so the gamepad cursor can select them.
++	// Pressing one does the same as clicking it.
++	const Point buttonSize(cancel->Width() - BUTTON_HORIZONTAL_MARGIN, cancel->Height() - BUTTON_VERTICAL_MARGIN);
++	AddZone(Rectangle(okPos, buttonSize), [this](){ activeButton = 1; DoKey(SDLK_RETURN); });
++	if(canCancel)
++	{
++		AddZone(Rectangle(cancelPos, buttonSize), [this](){ activeButton = 2; DoKey(SDLK_RETURN); });
++		if(numButtons == 3)
++			AddZone(Rectangle(thirdPos, Point(thirdButtonSprite->Width() - BUTTON_HORIZONTAL_MARGIN,
++					thirdButtonSprite->Height() - BUTTON_VERTICAL_MARGIN)),
++				[this](){ activeButton = 3; DoKey(SDLK_RETURN); });
++	}
++
+ 	// Draw the input, if any.
+ 	if(AcceptsInput())
+ 	{
+diff --git a/source/GamerulesPanel.cpp b/source/GamerulesPanel.cpp
+index 1449f91..e4d65cf 100644
+--- a/source/GamerulesPanel.cpp
++++ b/source/GamerulesPanel.cpp
+@@ -161,6 +161,24 @@ void GamerulesPanel::Draw()
+ 	}
+ 	else if(page == 'p')
+ 		DrawPresets();
++
++	// The rows above are only hit-tested by Click(), so the gamepad cursor,
++	// which moves between the panel's zones, could not reach them. Register
++	// each visible row as a zone too; pressing it does the same as clicking its center.
++	auto addRowZone = [this](const Rectangle &row)
++	{
++		const Point center = row.Center();
++		AddZone(row, [this, center]() { Click(center.X(), center.Y(), MouseButton::LEFT, 1); });
++	};
++	for(const auto &zone : gameruleZones)
++		addRowZone(zone);
++	if(page == 'p')
++	{
++		const Rectangle presetListBox = presetUi->GetBox("preset list");
++		for(const auto &zone : presetZones)
++			if(presetListBox.Contains(zone.Center()))
++				addRowZone(zone);
++	}
+ }
+ 
+ 
+diff --git a/source/Panel.cpp b/source/Panel.cpp
+index 908dfa3..128ac96 100644
+--- a/source/Panel.cpp
++++ b/source/Panel.cpp
+@@ -29,6 +29,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ #include "UI.h"
+ 
+ #include <cassert>
++#include <cmath>
+ #include <deque>
+ #include <vector>
+ 
+@@ -518,6 +519,59 @@ bool Panel::DoKeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool
+ 
+ 
+ 
++bool Panel::NavigateZones(SDL_Keycode key)
++{
++	Point direction;
++	if(key == SDLK_UP)
++		direction = Point(0., -1.);
++	else if(key == SDLK_DOWN)
++		direction = Point(0., 1.);
++	else if(key == SDLK_LEFT)
++		direction = Point(-1., 0.);
++	else if(key == SDLK_RIGHT)
++		direction = Point(1., 0.);
++	else
++		return false;
++
++	vector<Point> centers;
++	AddZoneCenters(centers);
++	// Pick the zone that lies furthest in that direction for the least sideways distance.
++	const Point mouse = UI::GetMouse();
++	const Point *best = nullptr;
++	double bestScore = 0.;
++	for(const Point &center : centers)
++	{
++		Point offset = center - mouse;
++		double along = offset.Dot(direction);
++		if(along < 2.)
++			continue;
++		double score = along + 3. * fabs(offset.Cross(direction));
++		if(!best || score < bestScore)
++		{
++			best = &center;
++			bestScore = score;
++		}
++	}
++	if(!best)
++		return false;
++
++	Point raw = (*best - Screen::TopLeft()) * (Screen::Zoom() / 100.);
++	SDL_WarpMouseInWindow(nullptr, raw.X(), raw.Y());
++	return true;
++}
++
++
++
++void Panel::AddZoneCenters(vector<Point> &centers) const
++{
++	for(const Zone &zone : zones)
++		centers.push_back(zone.Center());
++	for(const auto &child : children)
++		child->AddZoneCenters(centers);
++}
++
++
++
+ bool Panel::DoClick(int x, int y, MouseButton button, int clicks)
+ {
+ 	return EventVisit(&Panel::Click, x, y, button, clicks);
+diff --git a/source/Panel.h b/source/Panel.h
+index 8551c2c..9cca699 100644
+--- a/source/Panel.h
++++ b/source/Panel.h
+@@ -82,6 +82,9 @@ public:
+ 	// Check if a click at the given coordinates triggers a clickable zone. If
+ 	// so, apply that zone's action and return true.
+ 	bool ZoneClick(const Point &point);
++	// PortMaster: move the mouse to the nearest clickable zone in the direction of an
++	// arrow key. Returns false if the key is not an arrow or no zone lies that way.
++	bool NavigateZones(SDL_Keycode key);
+ 
+ 	// Is fast-forward allowed to be on when this panel is on top of the GUI stack?
+ 	virtual bool AllowsFastForward() const noexcept;
+@@ -206,6 +209,7 @@ private:
+ 	std::list<Zone> zones;
+ 
+ 	std::vector<std::shared_ptr<Panel>> children;
++	void AddZoneCenters(std::vector<Point> &centers) const;
+ 	std::vector<std::shared_ptr<Panel>> childrenToAdd;
+ 	std::vector<const Panel *> childrenToRemove;
+ 	Panel *parent = nullptr;
+diff --git a/source/PreferencesPanel.cpp b/source/PreferencesPanel.cpp
+index e19f248..ecfc93e 100644
+--- a/source/PreferencesPanel.cpp
++++ b/source/PreferencesPanel.cpp
+@@ -225,6 +225,26 @@ void PreferencesPanel::Draw()
+ 	{
+ 		// The entire audio panel is defined in interfaces, so this is a dummy.
+ 	}
++
++	// The rows above are only hit-tested by Click(), so the gamepad cursor,
++	// which moves between the panel's zones, could not reach them. Register
++	// each row as a zone too; pressing it does the same as clicking its center.
++	auto addRowZone = [this](const Rectangle &row)
++	{
++		const Point center = row.Center();
++		AddZone(row, [this, center]() { Click(center.X(), center.Y(), MouseButton::LEFT, 1); });
++	};
++	for(const auto &zone : zones)
++		addRowZone(zone);
++	for(const auto &zone : prefZones)
++		addRowZone(zone);
++	if(page == 'p')
++	{
++		const Rectangle pluginListBox = GameData::Interfaces().Get("plugins")->GetBox("plugin list");
++		for(const auto &zone : pluginZones)
++			if(pluginListBox.Contains(zone.Center()))
++				addRowZone(zone);
++	}
+ }
+ 
+ 
+diff --git a/source/StartConditionsPanel.cpp b/source/StartConditionsPanel.cpp
+index 1bfd926..c2ad1a4 100644
+--- a/source/StartConditionsPanel.cpp
++++ b/source/StartConditionsPanel.cpp
+@@ -141,6 +141,15 @@ void StartConditionsPanel::Draw()
+ 
+ 		const auto name = DisplayText(it->GetDisplayName(), Truncate::BACK);
+ 		font.Draw(name, pos + entryTextPadding, (isHighlighted ? bright : medium).Transparent(opacity));
++
++		// Make the entry a zone too, so the gamepad cursor can select it
++		// (only Click() hit-tested the list). Same action as a click.
++		if(opacity > 0.)
++			AddZone(zone, [this, it]() {
++				if(startIt != it)
++					Select(it);
++				UI::PlaySound(UI::UISound::NORMAL);
++			});
+ 	}
+ }
+ 
+diff --git a/source/UI.cpp b/source/UI.cpp
+index ab793df..8157e0d 100644
+--- a/source/UI.cpp
++++ b/source/UI.cpp
+@@ -92,6 +92,10 @@ bool UI::Handle(const SDL_Event &event)
+ 	// Handle any queued push or pop commands.
+ 	PushOrPop();
+ 
++	// PortMaster: D-pad (arrow keys) moves between buttons where no panel uses the arrows.
++	if(!handled && event.type == SDL_KEYDOWN && !stack.empty())
++		handled = stack.back()->NavigateZones(event.key.keysym.sym);
++
+ 	return handled;
+ }
+ 
+diff --git a/source/main.cpp b/source/main.cpp
+index dfbade2..bef070b 100644
+--- a/source/main.cpp
++++ b/source/main.cpp
+@@ -43,6 +43,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ #include "Random.h"
+ #include "Screen.h"
+ #include "image/SpriteSet.h"
++#include "shader/PointerShader.h"
+ #include "shader/SpriteShader.h"
+ #include "Statistics.h"
+ #include "TaskQueue.h"
+@@ -314,6 +315,8 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
+ 	menuPanels.Push(new GameLoadingPanel(player, queue, conversation, gamePanels, dataFinishedLoading));
+ 
+ 	bool showCursor = true;
++	// PortMaster: the game draws the mouse cursor itself (KMSDRM devices often show no SDL cursor)
++	SDL_ShowCursor(SDL_DISABLE);
+ 	int cursorTime = 0;
+ 	int frameRate = 60;
+ 	FrameTimer timer(frameRate);
+@@ -456,8 +459,6 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
+ 					SDL_ShowCursor();
+ 				else
+ 					SDL_HideCursor();
+-#else
+-				SDL_ShowCursor(showCursor);
+ #endif
+ 			}
+ 
+@@ -512,6 +513,15 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
+ 			else if(isFastForward)
+ 				SpriteShader::Draw(SpriteSet::Get("ui/fast forward"), Screen::TopLeft() + Point(10., 10.));
+ 
++			if(showCursor)
++			{
++				// Arrow with its tip on the mouse: dark outline, then white
++				const Point mouse = UI::GetMouse();
++				const Point angle = Point(-.45, -.9).Unit();
++				PointerShader::Draw(mouse, angle, 14.f, 22.f, 2.f, Color(0.f, 1.f));
++				PointerShader::Draw(mouse, angle, 9.f, 17.f, 0.f, Color(1.f, 1.f));
++			}
++
+ 			gpuLoadSum += chrono::steady_clock::now() - drawStart;
+ 
+ 			if(Preferences::Has("Show CPU / GPU load"))

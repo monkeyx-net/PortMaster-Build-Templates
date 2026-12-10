@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "name": "endlesssky.zip",
+  "items": [
+    "Endless Sky.sh",
+    "endlesssky"
+  ],
+  "items_opt": null,
+  "attr": {
+    "title": "Endless Sky",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "Space exploration, trading and combat game. Start as a captain of a small ship, earn money by trading, carrying passengers or completing missions, buy better ships and outfits, and get drawn into a galactic war.",
+    "desc_md": null,
+    "inst": "Ready to run. Everything is included.",
+    "inst_md": null,
+    "genres": [
+      "simulation",
+      "rpg"
+    ],
+    "image": {},
+    "rtr": true,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "free",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": "2.29"
+  }
+}
