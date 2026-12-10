@@ -27,7 +27,7 @@
 
 return function(title, opts)
     opts = opts or {}
-    local fps = opts.fps or 20
+    local fps = opts.fps or 30
     local fpsDefault = opts.fpsDefault or fps
 
     local fpsChoices = { { 0, "Match display" }, { fps, fps .. " (original)" } }
@@ -42,11 +42,20 @@ return function(title, opts)
         subtitle = anchor and "Anchor online co-op setup" or "Settings",
         help = anchor and "Players with the same Room ID play together. The name is what other players see." or nil,
         items = {
-            { id = "fps", label = "Frame rate", kind = "choice", choices = fpsChoices,
-              help = "Higher is smoother but needs a faster device." },
-            { id = "lowres", label = "N64 low-res mode", kind = "choice",
-              choices = { { 0, "Off" }, { 1, "On" } },
-              help = "Renders at the N64's original resolution. Helps on weaker devices." },
+            {
+                id = "fps",
+                label = "Frame rate",
+                kind = "choice",
+                choices = fpsChoices,
+                help = "Higher is smoother but needs a faster device."
+            },
+            {
+                id = "lowres",
+                label = "N64 low-res mode",
+                kind = "choice",
+                choices = { { 0, "Off" }, { 1, "On" } },
+                help = "Renders at the N64's original resolution. Helps on weaker devices."
+            },
         },
     }
     if anchor then
@@ -56,8 +65,13 @@ return function(title, opts)
 
     -- VSync and aspect ratio, edited by the shared CVar engine
     local cvItems = {
-        { id = "vsync", label = "VSync", kind = "choice", choices = { { 1, "On" }, { 0, "Off" } },
-          help = "On removes tearing but caps the frame rate at the display's refresh rate." },
+        {
+            id = "vsync",
+            label = "VSync",
+            kind = "choice",
+            choices = { { 1, "On" }, { 0, "Off" } },
+            help = "On removes tearing but caps the frame rate at the display's refresh rate."
+        },
     }
     local cvKeys = { vsync = { { "gSettings", "VsyncEnabled" }, 1 } }
     for _, it in ipairs(opts.items or {}) do cvItems[#cvItems + 1] = it end
@@ -127,7 +141,10 @@ return function(title, opts)
     local function anyExists(dir, files)
         for _, name in ipairs(files) do
             local f = io.open(dir .. "/" .. name, "r")
-            if f then f:close() return true end
+            if f then
+                f:close()
+                return true
+            end
         end
         return false
     end
@@ -198,7 +215,7 @@ return function(title, opts)
                 insertAfter(lines, remote, { '"Anchor": {', "    " .. name .. ",", "    " .. room, "}" })
             elseif cvars then
                 insertAfter(lines, cvars, { '"gRemote": {', '    "Anchor": {', "        " .. name .. ",",
-                                            "        " .. room, "    }", "}" })
+                    "        " .. room, "    }", "}" })
             end
         end
 
