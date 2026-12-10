@@ -33,7 +33,7 @@ local busy = nil            -- { text, done, total }
 local toast, toastTime = nil, 0
 
 local login = { sel = 1, password = "" }
-local library = { games = {}, sel = 1, top = 1, updates = {}, loaded = false }
+local library = { games = {}, sel = 1, top = 1, updates = {}, loaded = false, offline = false }
 local covers = {}           -- media id -> Image | false (failed) | "loading"
 
 local worker
@@ -101,6 +101,32 @@ end
 
 local function selected_game() return library.games[library.sel] end
 
+local function sort_games(games)
+    table.sort(games, function(a, b)
+        return (json.v(a.sortTitle) or a.title):lower() < (json.v(b.sortTitle) or b.title):lower()
+    end)
+end
+
+-- Server unreachable: list the installed games from state.json so they can still be played
+local function offline_library()
+    local games = {}
+    for id, inst in pairs(state.installed) do
+        games[#games + 1] = { id = id, title = inst.title or id, sortTitle = inst.sortTitle,
+                              description = inst.description, cover = inst.cover }
+    end
+    sort_games(games)
+    library.games, library.updates, library.loaded, library.offline = games, {}, true, true
+    library.sel, library.top = 1, 1
+    screen = "library"
+end
+
+-- Upload the saves of games played while the server was unreachable
+local function sync_saves()
+    for id, inst in pairs(state.installed) do
+        if inst.unsynced then run("finish", { id = id, inst = inst }, "Uploading save...") end
+    end
+end
+
 local function request_cover(game)
     if not game or not game.cover or covers[game.cover] ~= nil then return end
     local rel = "covers/" .. game.cover .. ".img"
@@ -109,12 +135,14 @@ local function request_cover(game)
         covers[game.cover] = ok and img or false
         return
     end
+    if library.offline then return end
     covers[game.cover] = "loading"
     run("cover", { id = game.cover, media = game.cover, file = paths.covers .. "/" .. game.cover .. ".img",
                    width = math.floor(200 * transform.scale) })
 end
 
 local function install(game)
+    if library.offline then notify("Offline: press Y to reconnect") return end
     local inst = state.installed[game.id]
     run("install", { id = game.id, dir = inst and inst.dir }, inst and "Updating..." or "Installing...")
 end
@@ -154,13 +182,16 @@ local function start_game(id, action)
     f:write("GAME_DIR=" .. q(wd) .. "\n")
     f:write("GAME_ARGS=(" .. args .. ")\n")
     f:close()
+    -- uploaded by the launcher after the game, or later if the server is unreachable then
+    inst.unsynced = true
     state.pending = { id = id, started = os.time() }
     save_state()
     love.event.quit(0)
 end
 
 local function play(game)
-    run("prepare", { id = game.id, inst = state.installed[game.id] }, "Starting " .. game.title .. "...")
+    run("prepare", { id = game.id, inst = state.installed[game.id], offline = library.offline },
+        "Starting " .. game.title .. "...")
 end
 
 local function game_menu(game)
@@ -170,7 +201,7 @@ local function game_menu(game)
         items[#items + 1] = { "Play", function() play(game) end }
         if library.updates[game.id] then
             items[#items + 1] = { "Update to " .. library.updates[game.id], function() install(game) end }
-        else
+        elseif not library.offline then
             items[#items + 1] = { "Reinstall", function() install(game) end }
         end
         items[#items + 1] = { "Uninstall", function()
@@ -216,18 +247,20 @@ end
 
 function handle.library(r)
     local games = r.res.games
-    table.sort(games, function(a, b)
-        return (json.v(a.sortTitle) or a.title):lower() < (json.v(b.sortTitle) or b.title):lower()
-    end)
+    sort_games(games)
     local cur = selected_game()
-    library.games, library.updates, library.loaded = games, r.res.updates or {}, true
+    library.games, library.updates, library.loaded, library.offline = games, r.res.updates or {}, true, false
     library.sel = 1
     for i, g in ipairs(games) do if cur and g.id == cur.id then library.sel = i end end
-    -- keep installed titles current; forget games removed from the library
+    -- keep the details of installed games for the offline list
     for _, g in ipairs(games) do
-        if state.installed[g.id] then state.installed[g.id].title = g.title end
+        local inst = state.installed[g.id]
+        if inst then
+            inst.title, inst.sortTitle, inst.description, inst.cover = g.title, g.sortTitle, g.description, g.cover
+        end
     end
     save_state()
+    sync_saves()
     request_cover(selected_game())
 end
 
@@ -274,8 +307,10 @@ end
 function handle.finish(r)
     local res = r.res
     local inst = state.installed[res.id]
-    if inst then inst.saveDate = res.saveDate end
-    state.pending = nil
+    if inst then
+        inst.saveDate = res.saveDate
+        if not res.nosave then inst.unsynced = nil end
+    end
     save_state()
     if res.uploaded then notify("Save uploaded", 2) end
 end
@@ -300,8 +335,8 @@ local function on_result(r)
         return
     end
     if r.op == "finish" then
-        -- offline: keep the pending session so the save is uploaded next time
-        notify("Save not uploaded: " .. tostring(r.err), 4)
+        -- the game stays marked unsynced, so the save is uploaded next time the server is reached
+        notify("Save not uploaded (" .. tostring(r.err) .. "), will retry later", 4)
         return
     end
     if r.op == "library" and tostring(r.err):find("401") then
@@ -309,6 +344,11 @@ local function on_result(r)
         save_state()
         screen = "login"
         notify("Please sign in again", 3)
+        return
+    end
+    if r.op == "library" or (r.op == "login" and tostring(r.err):find("Cannot reach") and next(state.installed)) then
+        offline_library()
+        notify("Offline: installed games only", 3)
         return
     end
     notify(tostring(r.err), 4)
@@ -488,16 +528,15 @@ function love.load(args)
     load_state()
     login.server = state.server and state.server:gsub("^http://", "") or ""
     login.username = state.username or ""
+    -- the last game has exited: its save is uploaded once the library has loaded (sync_saves)
+    if state.pending then
+        local inst = state.installed[state.pending.id]
+        if inst then inst.unsynced = true end -- state.json from an older version
+        state.pending = nil
+        save_state()
+    end
     if state.token and state.server then
         screen = "library"
-        if state.pending then
-            local inst = state.installed[state.pending.id]
-            if inst then
-                run("finish", { id = state.pending.id, inst = inst }, "Syncing save...")
-            else
-                state.pending = nil
-            end
-        end
         refresh_library()
     end
 end
@@ -667,6 +706,10 @@ local function draw_library()
     -- header
     love.graphics.setColor(colors.text)
     vprint("Library", fonts.title, 20, 12, 300, "left")
+    if library.offline then
+        love.graphics.setColor(colors.warn)
+        vprint("Offline", fonts.small, 120, 18, 100, "left")
+    end
     love.graphics.setColor(colors.dim)
     vprint(clip((state.username or "") .. " @ " .. (state.server or ""):gsub("^http://", ""), fonts.small, 300),
            fonts.small, VW - 320, 18, 300, "right")
@@ -674,7 +717,8 @@ local function draw_library()
     local list_x, list_w, top_y, row_h = 12, 300, 48, 34
     if #library.games == 0 then
         love.graphics.setColor(colors.dim)
-        vprint(library.loaded and "Your library is empty.\nAdd games on the server, then press Y."
+        vprint(library.offline and "Server not reachable and no games installed.\nPress Y to retry."
+               or library.loaded and "Your library is empty.\nAdd games on the server, then press Y."
                or "Loading...", fonts.normal, list_x, 120, list_w, "center")
     end
     for i = library.top, math.min(#library.games, library.top + ROWS - 1) do
@@ -743,7 +787,8 @@ local function draw_library()
     end
 
     local game_a = g and (state.installed[g.id] and "A play" or "A install") or ""
-    hint_bar(game_a .. "   X game menu   Y refresh   Start account   Select quit")
+    hint_bar(game_a .. "   X game menu   Y " .. (library.offline and "reconnect" or "refresh")
+             .. "   Start account   Select quit")
 end
 
 local function draw_menu()

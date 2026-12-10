@@ -5,7 +5,9 @@ Sign in to a LANCommander server on your network (host:port, plain HTTP; the def
 
 Games are installed to `lancommander/games`. The server address, sign-in and installed games are kept in `lancommander/conf/state.json`.
 
-Saves use the official launcher's format, so they move between this client and the official launchers. The newest save is downloaded before a game starts and the save is uploaded after it exits. If the server cannot be reached then, the upload is retried the next time the client opens. Play sessions are recorded on the server (a small helper keeps the session alive while the game runs).
+Saves use the official launcher's format, so they move between this client and the official launchers. The newest save is downloaded before a game starts and the save is uploaded after it exits. If the server cannot be reached then, the upload is retried the next time the client reaches it.
+
+Without a network or with the server down, the client lists the installed games (marked Offline) and they can still be played; installing and updating need the server. Saves made offline are uploaded once the server is back (press Y to reconnect) and are not replaced by an older copy from the server. Play sessions are recorded on the server (a small helper keeps the session alive while the game runs).
 
 ## Controls
 

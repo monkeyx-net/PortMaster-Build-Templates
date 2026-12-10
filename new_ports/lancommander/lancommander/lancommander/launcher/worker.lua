@@ -130,15 +130,21 @@ function handlers.uninstall(_, job)
     return { id = job.id }
 end
 
--- Before playing: refresh the manifest, fetch a newer save from the server, start the session
+-- Before playing: refresh the manifest, fetch a newer save from the server, start the session.
+-- Offline, the stored manifest is used and the local save is kept.
 function handlers.prepare(c, job)
     local inst = job.inst
+    if job.offline then
+        return { id = job.id, manifest = inst.manifest, saveDate = inst.saveDate,
+                 actions = play_actions(inst.manifest or {}) }
+    end
     progress("Checking saves...")
     local m = c:get_json("/api/Games/" .. job.id .. "/Manifest")
     if type(m) ~= "table" then m = inst.manifest end
     local status, latest = c:get("/api/Saves/Game/" .. job.id .. "/Latest")
     local save_date = inst.saveDate
-    if status == 200 and type(latest) == "table" and v(latest.createdOn)
+    -- a save not uploaded yet (played offline) is newer than the server's
+    if not inst.unsynced and status == 200 and type(latest) == "table" and v(latest.createdOn)
             and v(latest.createdOn) ~= inst.saveDate then
         progress("Downloading save...")
         local zip = job.games .. "/.save.zip"
@@ -178,7 +184,8 @@ function handlers.finish(c, job)
     end
     os.remove(zip)
     c:get("/api/Games/" .. job.id .. "/Stopped")
-    return { id = job.id, saveDate = save_date, files = n or 0, uploaded = uploaded }
+    if n and n > 0 and not uploaded then error("upload failed", 0) end
+    return { id = job.id, saveDate = save_date, files = n or 0, uploaded = uploaded, nosave = job.nosave }
 end
 
 while true do
