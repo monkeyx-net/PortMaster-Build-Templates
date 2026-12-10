@@ -1,6 +1,6 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --fix --fix-license` on 2026-12-10 14:34, commit 33d3401.
+`check_port.sh endlesssky --fix --fix-license` on 2026-12-10 15:23, commit 593dec1.
 
 **Result: ok, 1 warning(s)**
 
