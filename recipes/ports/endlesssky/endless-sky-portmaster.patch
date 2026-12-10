@@ -244,9 +244,43 @@
 +	int fullWidth = 0;
 +	int fullHeight = 0;
  };
+--- a/source/image/ImageFileData.cpp
++++ b/source/image/ImageFileData.cpp
+@@ -38,6 +38,12 @@
+ 	: path(path), extension(Format::LowerCase(path.extension().string()))
+ {
+ 	string name = (path.lexically_relative(source).parent_path() / path.stem()).generic_string();
++	for(int factor : {2, 4, 8})
++		if(name.ends_with("@down" + to_string(factor)))
++		{
++			downscale = factor;
++			name.resize(name.size() - 6);
++		}
+ 	if(name.ends_with("@2x"))
+ 	{
+ 		is2x = true;
+--- a/source/image/ImageFileData.h
++++ b/source/image/ImageFileData.h
+@@ -36,6 +36,8 @@
+ 	bool is2x = false;
+ 	bool noReduction = false;
+ 	bool isSwizzleMask = false;
++	// PortMaster: "@down<N>" marks an image the build shrank by N (2, 4 or 8); the sprite keeps the full size.
++	int downscale = 1;
+ 	BlendingMode blendingMode = BlendingMode::ALPHA;
+ 	size_t frameNumber = 0;
+ };
 --- a/source/image/ImageSet.cpp
 +++ b/source/image/ImageSet.cpp
-@@ -212,6 +212,9 @@
+@@ -120,6 +120,7 @@
+ 	// Store the requested path.
+ 	framePaths[data.is2x + (2 * data.isSwizzleMask)][data.frameNumber].swap(data.path);
+ 	noReduction |= data.noReduction;
++	downscale = max(downscale, data.downscale);
+ }
+ 
+ 
+@@ -212,6 +213,9 @@
  
  	// Check whether we need to generate collision masks.
  	bool makeMasks = IsMasked(name);
@@ -256,6 +290,34 @@
  
  	const auto UpdateFrameCount = [&]()
  	{
+@@ -268,6 +272,9 @@
+ 	LoadSprites(paths[1], buffer[1], "@2x");
+ 	LoadSprites(paths[2], buffer[2], "mask");
+ 	LoadSprites(paths[3], buffer[3], "@2x mask");
++	if(downscale > 1)
++		buffer[0].SetScale(buffer[0].Scale() * downscale, buffer[0].FullWidth() * downscale,
++			buffer[0].FullHeight() * downscale);
+ 
+ 	// Warn about a "high-profile" image that will be blurry due to rendering at 50% scale.
+ 	bool willBlur = (buffer[0].Width() & 1) || (buffer[0].Height() & 1);
+@@ -298,6 +305,8 @@
+ 	// Only masked sprites need to know their area.
+ 	if(IsMasked(name) && !sprite->Area())
+ 		sprite->SetArea(buffer[0].CalculateArea());
++	if(downscale > 1)
++		buffer[0].SetScale(downscale, buffer[0].Width() * downscale, buffer[0].Height() * downscale);
+ 	sprite->LoadDimensions(buffer[0]);
+ 	// Clear the buffer since no image data was actually uploaded.
+ 	buffer[0].Clear();
+--- a/source/image/ImageSet.h
++++ b/source/image/ImageSet.h
+@@ -75,4 +75,6 @@
+ 	ImageBuffer buffer[4];
+ 	std::vector<Mask> masks;
+ 	bool noReduction = false;
++	// PortMaster: the factor the build shrank these images by (ImageFileData::downscale).
++	int downscale = 1;
+ };
 --- a/source/image/Sprite.cpp
 +++ b/source/image/Sprite.cpp
 @@ -29,7 +29,7 @@
@@ -267,6 +329,17 @@
  				|| (setting == Preferences::LargeGraphicsReduction::LARGEST_ONLY
  				&& buffer.Width() * buffer.Height() >= 1000000)))
  			buffer.ShrinkToHalfSize();
+@@ -118,8 +118,8 @@
+ 
+ void Sprite::LoadDimensions(const ImageBuffer &buffer)
+ {
+-	width = buffer.Width();
+-	height = buffer.Height();
++	width = buffer.FullWidth();
++	height = buffer.FullHeight();
+ 	frames = buffer.Frames();
+ }
+ 
 @@ -141,8 +141,8 @@
  	// and its number of frames. ImageSet should ensure that either 1x
  	// and 2x buffers contain the same number of frames, or the 2x buffer

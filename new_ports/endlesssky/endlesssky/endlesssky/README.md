@@ -9,7 +9,9 @@ Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 so text is small at 640x480.
 
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
-which takes a few minutes.
+which takes a few minutes. To keep the download smaller, the 38 images larger
+than 2048 pixels (stars, interface backgrounds) are included at half or a quarter
+of their size.
 
 The game's sprites take 2.4 GB of memory at full size, so the first run turns on
 "Reduce large graphics: all" and "Defer loading images" (Preferences, Settings).

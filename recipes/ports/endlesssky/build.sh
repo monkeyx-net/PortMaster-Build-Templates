@@ -13,6 +13,7 @@ LIBDIR="/usr/lib/${ARCH}-linux-gnu"
 FLAC_VERSION=1.4.3
 ZLIB_VERSION=1.3.1
 AVIF_VERSION=v1.1.1
+OXIPNG_VERSION=10.2.1
 # The Love2D extractor needs libtheoradec, which AmberELEC (aarch64 only) lacks
 FILES=()
 [[ ${ARCH} == "aarch64" ]] && FILES=(
@@ -68,7 +69,8 @@ fi
 cd "${SRC}"
 # Low memory: decode large images at 1/2 ("Reduce large graphics"), 1/4 or 1/8 size (longest side
 # over $ES_IMAGE_MAX_SIZE) instead of shrinking them after loading, and read only the size of
-# deferred images (upstream allocates all frames at full size: 276 MB for star/smoke ring)
+# deferred images (upstream allocates all frames at full size: 276 MB for star/smoke ring).
+# Images named "<name>@down<N>" (see assets below) keep N times their size in game.
 patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-portmaster.patch" \
   || grep -q "SetReduceOnRead" source/image/ImageBuffer.h
 # Draw the mouse cursor in game (no SDL cursor on KMSDRM devices); D-pad moves between buttons in menus
@@ -107,14 +109,37 @@ for file in "${FILES[@]}"; do
   cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
 done
 
+# Smaller assets, same look at 1080p: PNGs recompressed losslessly (oxipng, ~25%), and images over
+# 2048 px (stars, UI backgrounds) shrunk to fit and renamed "@down<N>" so the game keeps their size.
+# Not ship/ and asteroid/ (collision masks are made from the pixels), font/ and icon/ (not sprites),
+# or names that already have an "@" marker.
+ASSETS="${SRC}/_assets"
+rm -rf "${ASSETS}" && mkdir -p "${ASSETS}"
+cp -r data shaders sounds images "${ASSETS}/"
+OXIPNG="${DEPS}/oxipng-${OXIPNG_VERSION}-${ARCH}-unknown-linux-musl/oxipng"
+[[ -x "${OXIPNG}" ]] || wget -qO- "https://github.com/shssoichiro/oxipng/releases/download/v${OXIPNG_VERSION}/oxipng-${OXIPNG_VERSION}-${ARCH}-unknown-linux-musl.tar.gz" \
+  | tar -xz -C "${DEPS}"
+cd "${ASSETS}"
+find images -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) ! -name '*@*' \
+  ! -path 'images/ship/*' ! -path 'images/asteroid/*' ! -path 'images/font/*' ! -path 'images/icon/*' -print0 \
+  | xargs -0 identify -format '%w %h %i\n' 2>/dev/null \
+  | while read -r w h f; do
+      n=1
+      while (( (w > h ? w : h) / n > 2048 )); do n=$((n * 2)); done
+      (( n > 1 )) || continue
+      convert "$f" -filter Box -resize "$((w / n))x$((h / n))!" -quality 92 "${f%.*}@down${n}.${f##*.}"
+      rm "$f"
+    done
+"${OXIPNG}" -q -o 2 --strip safe -i off -r images
+
 # Game files (7000+ small files install slowly from the zip) go in archives that the launcher
-# extracts on first run. ~400 MB in all, so they are split (images/ per subfolder) into
+# extracts on first run. ~300 MB in all, so they are split (images/ per subfolder) into
 # assets<N>.tar.gz of at most ~90 MB each, under GitHub's 100 MB file limit. Sorted, fixed
 # mtime/owner and gzip -n, so both arch builds write the same archives.
 part=1 size=0 list=()
 pack() {
   tar --sort=name --mtime='2020-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - "${list[@]}" \
-    | gzip -9n > "dist/assets${part}.tar.gz"
+    | gzip -9n > "${SRC}/dist/assets${part}.tar.gz"
   part=$((part + 1)) size=0 list=()
 }
 for d in data shaders sounds images/*; do
@@ -123,6 +148,7 @@ for d in data shaders sounds images/*; do
   list+=("$d") size=$((size + s))
 done
 pack
+cd "${SRC}"
 cp license.txt dist/licenses/LICENSE.endless-sky.txt
 cp copyright dist/licenses/LICENSE.endless-sky-assets.txt
 cp "${DEPS}/src/flac-${FLAC_VERSION}/COPYING.Xiph" dist/licenses/LICENSE.flac.txt
