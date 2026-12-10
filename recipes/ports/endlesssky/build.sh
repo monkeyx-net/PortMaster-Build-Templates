@@ -66,8 +66,9 @@ if [[ ! -f "${DEPS}/lib/libavif.a" ]]; then
 fi
 
 cd "${SRC}"
-# Decode large images at half size with "Reduce large graphics" on, instead of loading them at
-# full size and shrinking them after (star/smoke ring needs 276 MB at once and fails on 1 GB devices)
+# Low memory: decode large images at 1/2 ("Reduce large graphics"), 1/4 or 1/8 size (longest side
+# over $ES_IMAGE_MAX_SIZE) instead of shrinking them after loading, and read only the size of
+# deferred images (upstream allocates all frames at full size: 276 MB for star/smoke ring)
 patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-portmaster.patch" \
   || grep -q "SetReduceOnRead" source/image/ImageBuffer.h
 # The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720

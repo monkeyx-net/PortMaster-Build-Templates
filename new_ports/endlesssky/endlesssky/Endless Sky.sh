@@ -39,6 +39,9 @@ grep -q '^fullscreen' "$PREFS" 2>/dev/null || echo 'fullscreen 1' >> "$PREFS"
 grep -q '^"Reduce large graphics"' "$PREFS" || echo '"Reduce large graphics" 2' >> "$PREFS"
 grep -q '^"Defer loading images"' "$PREFS" || echo '"Defer loading images" 1' >> "$PREFS"
 
+# 1 GB devices: decode big images (stars, backgrounds) at up to 1/8 size, longest side 1024 (build.sh patch)
+[ "$(awk '/MemTotal/ { print $2 }' /proc/meminfo)" -lt 1572864 ] && export ES_IMAGE_MAX_SIZE=1024
+
 # Gamepad to keyboard and mouse: Endless Sky has no controller support
 $GPTOKEYB "endless-sky.${DEVICE_ARCH}" -c "$GAMEDIR/endless-sky.gptk" &
 pm_platform_helper "$GAMEDIR/endless-sky.${DEVICE_ARCH}"

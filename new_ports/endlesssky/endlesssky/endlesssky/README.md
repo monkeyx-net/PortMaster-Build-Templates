@@ -13,7 +13,9 @@ which takes a few minutes.
 
 The game's sprites take 2.4 GB of memory at full size, so the first run turns on
 "Reduce large graphics: all" and "Defer loading images" (Preferences, Settings).
-Turn them off on devices with 4 GB of RAM or more for sharper graphics.
+Turn them off on devices with 4 GB of RAM or more for sharper graphics. On devices
+with 1 GB of RAM, large images (stars, backgrounds) are also loaded at a quarter
+or an eighth of their size, so they look blurrier.
 
 Saves, pilots, preferences and plugins are kept in `endlesssky/conf/`.
 Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
