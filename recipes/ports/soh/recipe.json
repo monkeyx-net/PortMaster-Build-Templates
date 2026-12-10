@@ -1,0 +1,24 @@
+{
+  "recipe_version": 1,
+  "name": "soh.zip",
+  "port_json": "new_ports/soh/soh/soh/port.json",
+  "controls": "launcher/controls.png",
+  "source": {
+    "date_updated": "2026-12-07",
+    "port_exe": "soh",
+    "port_build": "cmake",
+    "port_checksum": "72d1c54b0b41d81f0bd0b90dcff2034dd031305d75f4a90925053dfb4dc4855f",
+    "port_url": "HarbourMasters/Shipwright",
+    "port_version": "9.3.2",
+    "port_download": "https://github.com/HarbourMasters/Shipwright/archive/refs/tags/9.3.2.tar.gz"
+  },
+  "includes": [
+    "extract/conf.lua",
+    "extract/main.lua",
+    "launcher/anchor.lua",
+    "launcher/conf.lua",
+    "launcher/cvars.lua",
+    "launcher/main.lua",
+    "launcher/osk.lua"
+  ]
+}
