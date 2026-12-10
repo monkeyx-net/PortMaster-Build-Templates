@@ -71,6 +71,9 @@ cd "${SRC}"
 # deferred images (upstream allocates all frames at full size: 276 MB for star/smoke ring)
 patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-portmaster.patch" \
   || grep -q "SetReduceOnRead" source/image/ImageBuffer.h
+# Draw the mouse cursor in game (no SDL cursor on KMSDRM devices); D-pad moves between buttons in menus
+patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-cursor.patch" \
+  || grep -q "NavigateZones" source/Panel.h
 # The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720
 sed -i '/minZoom = max(minZoom, 100);/d' source/Screen.cpp
 if grep -q 'minZoom = max(minZoom, 100);' source/Screen.cpp; then echo "Error: Screen.cpp not patched"; exit 1; fi

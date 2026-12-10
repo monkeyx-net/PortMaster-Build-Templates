@@ -25,7 +25,7 @@ Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 | Button | Action |
 |--|--|
 | Left stick | Steer / Thrust |
-| D-pad | Steer / Thrust |
+| D-pad | Steer / Thrust, menu buttons |
 | Right stick | Mouse |
 | A | Click |
 | B | Enter |
@@ -47,7 +47,8 @@ Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 | Select + L2 | Cloak |
 | Select + R2 | Pause |
 
-Up thrusts, Down turns to reverse, Left and Right turn. The gamepad is mapped to
+Up thrusts, Down turns to reverse, Left and Right turn. In menus the D-pad moves
+the cursor to the next button (where the screen does not use the arrow keys itself). The gamepad is mapped to
 keyboard and mouse by `endless-sky.gptk`; the keys the buttons send are the
 game's defaults, so changing a key in the game's controls menu moves it off the
 button.
