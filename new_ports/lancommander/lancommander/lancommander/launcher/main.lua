@@ -478,6 +478,7 @@ function love.load(args)
     update_transform()
     local function f(px) return love.graphics.newFont(math.max(8, math.floor(px * transform.scale + 0.5))) end
     fonts.small, fonts.normal, fonts.big, fonts.title, fonts.logo = f(13), f(17), f(22), f(22), f(36)
+    fonts.button, fonts.tiny = f(12), f(9)
 
     jobs = love.thread.getChannel("lc_jobs")
     results = love.thread.getChannel("lc_results")
@@ -547,11 +548,82 @@ local function clip(text, font, w)
     return text .. "..."
 end
 
+-- Button hints ("A play   Up/Down move   Start sign in", items 3+ spaces apart) drawn as button
+-- shapes: face buttons as circles, Start/Select/L/R as pills, directions as a d-pad with those arms lit.
+-- Drawn at screen resolution like vprint, centred on the row y..y+h of the 640x480 space.
+local DPAD = { ["Up/Down"] = { "up", "down" }, ["Left/Right"] = { "left", "right" },
+    Up = { "up" }, Down = { "down" }, Left = { "left" }, Right = { "right" }, ["D-pad"] = { "up", "down", "left", "right" } }
+
+local function draw_button(b, x, cy, s, draw)
+    local g = love.graphics
+    local r = math.floor(9 * s + 0.5)
+    if #b == 1 then
+        if draw then
+            g.setColor(colors.text)
+            g.circle("fill", x + r, cy, r)
+            g.setColor(colors.bg)
+            g.setFont(fonts.button)
+            g.print(b, math.floor(x + r - fonts.button:getWidth(b) / 2), math.floor(cy - fonts.button:getHeight() / 2))
+        end
+        return 2 * r
+    end
+    local lit = DPAD[b]
+    if lit then
+        local a = math.floor(6 * s + 0.5)
+        local x0, y0 = x, math.floor(cy - 1.5 * a)
+        local arm = { up = { 1, 0 }, down = { 1, 2 }, left = { 0, 1 }, right = { 2, 1 } }
+        if draw then
+            g.setColor(colors.dim[1], colors.dim[2], colors.dim[3], 0.45)
+            g.rectangle("fill", x0 + a, y0, a, 3 * a)
+            g.rectangle("fill", x0, y0 + a, 3 * a, a)
+            g.setColor(colors.text)
+            for _, d in ipairs(lit) do g.rectangle("fill", x0 + arm[d][1] * a, y0 + arm[d][2] * a, a, a) end
+        end
+        return 3 * a
+    end
+    local label = b:upper()
+    local w = fonts.tiny:getWidth(label) + 2 * math.floor(6 * s + 0.5)
+    if draw then
+        local rr = label:match("^[LR]%d?$") and math.floor(3 * s + 0.5) or r
+        g.setColor(colors.text)
+        g.rectangle("fill", x, cy - r, w, 2 * r, rr, rr)
+        g.setColor(colors.bg)
+        g.setFont(fonts.tiny)
+        g.print(label, math.floor(x + (w - fonts.tiny:getWidth(label)) / 2), math.floor(cy - fonts.tiny:getHeight() / 2))
+    end
+    return w
+end
+
+local function draw_hints(text, y, h)
+    local s = transform.scale
+    local items = {}
+    for item in (text .. "   "):gmatch("(.-)%s%s%s+") do
+        local b, label = item:match("^(%S+)%s*(.*)$")
+        if b then items[#items + 1] = { b, label } end
+    end
+    local gap1, gap2 = math.floor(5 * s + 0.5), math.floor(16 * s + 0.5)
+    local total = 0
+    for i, it in ipairs(items) do
+        total = total + draw_button(it[1], 0, 0, s, false) + gap1 + fonts.small:getWidth(it[2]) + (i > 1 and gap2 or 0)
+    end
+    love.graphics.push()
+    love.graphics.origin()
+    love.graphics.translate(transform.ox, transform.oy)
+    local x, cy = math.floor((VW * s - total) / 2), math.floor((y + h / 2) * s)
+    for _, it in ipairs(items) do
+        x = x + draw_button(it[1], x, cy, s, true) + gap1
+        love.graphics.setColor(colors.dim)
+        love.graphics.setFont(fonts.small)
+        love.graphics.print(it[2], x, math.floor(cy - fonts.small:getHeight() / 2))
+        x = x + fonts.small:getWidth(it[2]) + gap2
+    end
+    love.graphics.pop()
+end
+
 local function hint_bar(text)
     love.graphics.setColor(0, 0, 0, 0.35)
     love.graphics.rectangle("fill", 0, VH - 30, VW, 30)
-    love.graphics.setColor(colors.dim)
-    vprint(text, fonts.small, 0, VH - 23, VW, "center")
+    draw_hints(text, VH - 30, 30)
 end
 
 local function draw_login()
@@ -734,7 +806,7 @@ function love.draw()
     if keyboard then
         love.graphics.setColor(0, 0, 0, 0.6)
         love.graphics.rectangle("fill", 0, 0, VW, VH)
-        keyboard:draw(fonts, colors, vprint)
+        keyboard:draw(fonts, colors, vprint, draw_hints)
     end
     if busy then draw_busy() end
     if toast then
