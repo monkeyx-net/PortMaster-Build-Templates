@@ -1,9 +1,13 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --test` on 2026-12-10 11:57, commit 2b8b83c4c.
+`check_port.sh endlesssky --fix --fix-license` on 2026-12-10 12:21, commit 645bd0c.
 
-**Result: dry run, changes: none; 1 error(s) left, 0 warning(s)**
+**Result: ok, 0 warning(s)**
 
-## Errors
+## Fixed by --fix-license
 
-- Endless Sky.sh runs Love2D (love_11.5) but libs.aarch64/libtheoradec.so.1 is missing (AmberELEC lacks it): add it to FILES for aarch64 in build.sh and copy it from /usr/lib/aarch64-linux-gnu
+- fetch licenses/LICENSE.libtheora.txt for libs.aarch64/libtheoradec.so.1 from https://raw.githubusercontent.com/xiph/theora/master/COPYING
+
+## Notes
+
+- aarch64 loads from libs.aarch64: libtheoradec.so.1
