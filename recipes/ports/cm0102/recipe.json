@@ -3,13 +3,13 @@
   "name": "cm0102.zip",
   "port_json": "new_ports/cm0102/cm0102/cm0102/port.json",
   "source": {
-    "date_updated": "2026-12-09",
+    "date_updated": "2026-12-10",
     "port_exe": "cm0102",
     "port_build": "cmake --build build --target cm0102_recomp",
     "port_checksum": "fca5049618e0f2f551926b9f28ae7d21b1635f3d7a2593cd5c6ffd0242a4716d",
     "port_url": "https://github.com/maxevans60/cm0102-bosman-edition/archive/refs/tags/v0.8.2.tar.gz",
     "port_download": "https://github.com/maxevans60/cm0102-bosman-edition/archive/refs/tags/v0.8.2.tar.gz",
-    "port_version": "v0.8.2"
+    "port_version": "v0.8.3"
   },
   "test": {
     "delay": 20,
