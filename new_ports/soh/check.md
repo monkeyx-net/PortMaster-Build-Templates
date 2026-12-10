@@ -1,6 +1,6 @@
 # check_port: soh
 
-`check_port.sh soh --fix --fix-license` on 2026-12-10 14:12, commit b82df91.
+`check_port.sh soh --fix --fix-license` on 2026-12-10 15:09, commit bf32705.
 
 **Result: ok, 5 warning(s)**
 
