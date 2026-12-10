@@ -9,15 +9,20 @@ Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 so text is small at 640x480.
 
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
-which takes a few minutes. To keep the download smaller, the 38 images larger
-than 2048 pixels (stars, interface backgrounds) are included at half or a quarter
-of their size.
+which takes a few minutes.
 
-The game's sprites take 2.4 GB of memory at full size, so the first run turns on
-"Reduce large graphics: all" and "Defer loading images" (Preferences, Settings).
-Turn them off on devices with 4 GB of RAM or more for sharper graphics. On devices
-with 1 GB of RAM, large images (stars, backgrounds) are also loaded at a quarter
-or an eighth of their size, so they look blurrier.
+The images are converted at build time to ETC2-compressed textures (`.ktx`,
+with [etcpak](https://github.com/wolfpld/etcpak)): they stay compressed on the
+GPU, so the game fits in 1 GB of RAM and the download is much smaller. Large
+images (stars, backgrounds; not the interface) are stored at half size. The KTX
+loader and the conversion rules are from
+[endless-mobile](https://github.com/thewierdnut/endless-mobile) by thewierdnut.
+"Defer loading images" is on by default, so land, star and planet images load
+only when needed.
+
+The startup log (`log.txt`) lists the SDL video driver, screen size, GPU and
+RAM. `kill -USR1 $(pidof endless-sky.aarch64)` saves a screenshot of the next
+frame as `conf/screenshot-<n>.bmp`.
 
 Saves, pilots, preferences and plugins are kept in `endlesssky/conf/`.
 Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
@@ -50,7 +55,11 @@ Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 | Select + R2 | Pause |
 
 Up thrusts, Down turns to reverse, Left and Right turn. In menus the D-pad moves
-the cursor to the next button (where the screen does not use the arrow keys itself). The gamepad is mapped to
+the cursor to the next button (where the screen does not use the arrow keys itself),
+including dialog buttons, preference rows and start scenarios. A new pilot gets a
+random name, so it can be accepted with B (Enter). The extra menu navigation, the
+random name and the diagnostics come from mandresve's
+[EndlessSky-ARM-Port](https://github.com/mandresve/EndlessSky-ARM-Port). The gamepad is mapped to
 keyboard and mouse by `endless-sky.gptk`; the keys the buttons send are the
 game's defaults, so changing a key in the game's controls menu moves it off the
 button.

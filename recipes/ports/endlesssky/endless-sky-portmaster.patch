@@ -1,60 +1,44 @@
---- a/source/image/ImageBuffer.cpp
-+++ b/source/image/ImageBuffer.cpp
-@@ -18,12 +18,15 @@
+Low memory (PortMaster, monkeyx-net), on top of endless-sky-ktx.patch:
+- With "Reduce large graphics", PNG/JPEG are decoded at half size (libjpeg scaling, 2x2
+  averaging for PNG) instead of being read at full size and shrunk afterwards; the display
+  size stays the full size. Every frame of a sprite uses the first frame's scale.
+- A size-only read (deferred sprites) doesn't allocate the image: upstream allocated every
+  frame at full size just to read the dimensions (276 MB for star/smoke ring).
+
+--- pa/source/image/ImageBuffer.cpp
++++ pb/source/image/ImageBuffer.cpp
+@@ -18,6 +18,7 @@
  #include "../Files.h"
  #include "ImageFileData.h"
  #include "../Logger.h"
 +#include "../Preferences.h"
  
+ #ifndef __ANDROID__
  #include <avif/avif.h>
- #include <jpeglib.h>
- #include <png.h>
- 
-+#include <algorithm>
- #include <cmath>
-+#include <cstdlib>
- #include <memory>
- #include <set>
- #include <stdexcept>
-@@ -49,6 +52,28 @@
+@@ -66,6 +67,19 @@
  	int ReadAVIF(const filesystem::path &path, ImageBuffer &buffer, int frame, bool alphaPreMultiplied,
  		bool onlyDimensions);
- 	void Premultiply(ImageBuffer &buffer, int frame, BlendingMode additive);
+ 	int ReadKTX(const filesystem::path &path, ImageBuffer &buffer, bool onlyDimensions);
 +
-+	// The factor (1, 2, 4 or 8) to divide an image of this size by while decoding it.
++	// The factor (1 or 2) to divide a PNG/JPEG of this size by while decoding it.
 +	int ReadScale(const ImageBuffer &buffer, int width, int height)
 +	{
 +		// Later frames use the scale of the first one.
 +		if(buffer.Pixels())
-+			return buffer.Scale();
-+		if(!buffer.ReduceOnRead())
++			return (buffer.DisplayWidth() + buffer.Width() / 2) / buffer.Width();
++		if(!buffer.ReduceOnRead() || width < 2 || height < 2)
 +			return 1;
-+		static const int maxSize = []() {
-+			const char *env = getenv("ES_IMAGE_MAX_SIZE");
-+			return env ? atoi(env) : 0;
-+		}();
 +		Preferences::LargeGraphicsReduction setting = Preferences::GetLargeGraphicsReduction();
-+		int scale = (setting == Preferences::LargeGraphicsReduction::ALL
++		return (setting == Preferences::LargeGraphicsReduction::ALL
 +			|| (setting == Preferences::LargeGraphicsReduction::LARGEST_ONLY && width * height >= 1000000)) ? 2 : 1;
-+		while(maxSize > 0 && scale < 8 && max(width, height) / scale > maxSize)
-+			scale *= 2;
-+		while(scale > 1 && min(width, height) / scale < 1)
-+			scale /= 2;
-+		return scale;
 +	}
+ 	void Premultiply(ImageBuffer &buffer, int frame, BlendingMode additive);
  }
  
+@@ -152,6 +166,20 @@
  
-@@ -87,6 +112,62 @@
- 	delete [] pixels;
- 	pixels = nullptr;
- 	this->frames = frames;
-+	scale = 1;
-+	fullWidth = fullHeight = 0;
-+}
-+
-+
-+
+ 
+ 
 +void ImageBuffer::SetReduceOnRead(bool reduce)
 +{
 +	reduceOnRead = reduce;
@@ -69,46 +53,10 @@
 +
 +
 +
-+void ImageBuffer::SetScale(int scale, int fullWidth, int fullHeight)
-+{
-+	this->scale = scale;
-+	this->fullWidth = fullWidth;
-+	this->fullHeight = fullHeight;
-+}
-+
-+
-+
-+int ImageBuffer::Scale() const
-+{
-+	return scale;
-+}
-+
-+
-+
-+int ImageBuffer::FullWidth() const
-+{
-+	return fullWidth ? fullWidth : width;
-+}
-+
-+
-+
-+int ImageBuffer::FullHeight() const
-+{
-+	return fullHeight ? fullHeight : height;
-+}
-+
-+
-+
-+void ImageBuffer::SetDimensions(int width, int height)
-+{
-+	if(pixels)
-+		return;
-+	this->width = width;
-+	this->height = height;
- }
- 
- 
-@@ -279,9 +360,21 @@
+ void ImageBuffer::SetDisplaySize(int dw, int dh)
+ {
+ 	display_width = dw;
+@@ -397,9 +425,20 @@
  		png_read_info(png, info);
  		int width = png_get_image_width(png, info);
  		int height = png_get_image_height(png, info);
@@ -122,16 +70,15 @@
 -			buffer.Allocate(width, height);
 +			if(onlyDimensions)
 +				buffer.SetDimensions(width, height);
-+			else
++			else if(!buffer.Pixels())
 +			{
 +				buffer.Allocate(width, height);
-+				if(scale > 1 && buffer.Scale() == 1)
-+					buffer.SetScale(scale, fullWidth, fullHeight);
++				buffer.SetDisplaySize(fullWidth, fullHeight);
 +			}
  		}
  		catch(const bad_alloc &)
  		{
-@@ -340,11 +433,49 @@
+@@ -458,11 +497,46 @@
  		png_read_update_info(png, info);
  
  		// Read the file.
@@ -140,11 +87,11 @@
 -			rows[y] = reinterpret_cast<png_byte *>(buffer.Begin(y, frame));
 +		if(scale > 1)
 +		{
-+			// Average each scale x scale block (leftover rows and columns are dropped). Interlaced
-+			// images are read whole; others "scale" rows at a time.
++			// Average each 2x2 block (an odd last row or column is dropped). Interlaced
++			// images are read whole; others two rows at a time.
 +			const bool interlaced = png_get_interlace_type(png, info) != PNG_INTERLACE_NONE;
 +			const size_t rowBytes = 4 * static_cast<size_t>(fullWidth);
-+			vector<png_byte> data(rowBytes * (interlaced ? fullHeight : scale));
++			vector<png_byte> data(rowBytes * (interlaced ? fullHeight : 2));
 +			if(interlaced)
 +			{
 +				vector<png_byte *> rows(fullHeight);
@@ -152,25 +99,22 @@
 +					rows[y] = data.data() + rowBytes * y;
 +				png_read_image(png, &rows.front());
 +			}
-+			const unsigned area = scale * scale;
 +			for(int y = 0; y < height; ++y)
 +			{
-+				const png_byte *block = data.data();
++				const png_byte *top = data.data();
 +				if(interlaced)
-+					block += rowBytes * scale * y;
++					top += rowBytes * 2 * y;
 +				else
-+					for(int r = 0; r < scale; ++r)
-+						png_read_row(png, data.data() + rowBytes * r, nullptr);
++				{
++					png_read_row(png, data.data(), nullptr);
++					png_read_row(png, data.data() + rowBytes, nullptr);
++				}
++				const png_byte *bottom = top + rowBytes;
 +				png_byte *out = reinterpret_cast<png_byte *>(buffer.Begin(y, frame));
-+				for(int x = 0; x < width; ++x)
++				for(int x = 0; x < 8 * width; x += 8)
 +					for(int channel = 0; channel < 4; ++channel)
-+					{
-+						unsigned sum = area / 2;
-+						for(int r = 0; r < scale; ++r)
-+							for(int i = 0; i < scale; ++i)
-+								sum += block[rowBytes * r + 4 * (scale * x + i) + channel];
-+						*out++ = sum / area;
-+					}
++						*out++ = (top[x + channel] + top[x + 4 + channel]
++							+ bottom[x + channel] + bottom[x + 4 + channel] + 2) / 4;
 +			}
 +		}
 +		else
@@ -185,7 +129,7 @@
  
  		// Clean up. The file will be closed automatically.
  		png_destroy_read_struct(&png, &info, nullptr);
-@@ -371,15 +502,25 @@
+@@ -489,15 +563,24 @@
  		jpeg_mem_src(&cinfo, reinterpret_cast<const unsigned char *>(data.data()), data.size());
  		jpeg_read_header(&cinfo, true);
  		cinfo.out_color_space = JCS_EXT_RGBA;
@@ -205,149 +149,55 @@
 -			buffer.Allocate(width, height);
 +			if(onlyDimensions)
 +				buffer.SetDimensions(width, height);
-+			else
++			else if(!buffer.Pixels())
 +			{
 +				buffer.Allocate(width, height);
-+				if(scale > 1 && buffer.Scale() == 1)
-+					buffer.SetScale(scale, cinfo.image_width, cinfo.image_height);
++				buffer.SetDisplaySize(cinfo.image_width, cinfo.image_height);
 +			}
  		}
  		catch(const bad_alloc &)
  		{
---- a/source/image/ImageBuffer.h
-+++ b/source/image/ImageBuffer.h
-@@ -64,6 +64,18 @@
- 	const uint32_t *Begin(int y, int frame = 0) const;
- 	uint32_t *Begin(int y, int frame = 0);
- 
-+	// PortMaster: decode large images at 1/2 ("Reduce large graphics"), 1/4 or 1/8 size
-+	// (longest side above $ES_IMAGE_MAX_SIZE) instead of reading them at full size and
-+	// shrinking them after. The sprite keeps the full size (FullWidth/FullHeight).
+--- pa/source/image/ImageBuffer.h
++++ pb/source/image/ImageBuffer.h
+@@ -57,6 +57,10 @@
+ 	void SetDisplaySize(int dw, int dh);
+ 	// Set the size without allocating (only the dimensions are wanted).
+ 	void SetDimensions(int width, int height);
++	// PortMaster: decode PNG/JPEG at half size with "Reduce large graphics" instead of
++	// reading them at full size and shrinking them after. The display size stays the full size.
 +	void SetReduceOnRead(bool reduce);
 +	bool ReduceOnRead() const;
-+	void SetScale(int scale, int fullWidth, int fullHeight);
-+	int Scale() const;
-+	int FullWidth() const;
-+	int FullHeight() const;
-+	// Set the size without allocating (only the dimensions are wanted).
-+	void SetDimensions(int width, int height);
-+
- 	// Attempt to divide the width and height of this buffer by 2.
- 	// Return false if either dimension is too small (< 2).
- 	bool ShrinkToHalfSize();
-@@ -81,4 +93,8 @@
- 	int height;
+ 
+ 	int Width() const;
+ 	int Height() const;
+@@ -97,6 +101,7 @@
+ 	int display_height;
  	int frames;
  	uint32_t *pixels;
 +	bool reduceOnRead = false;
-+	int scale = 1;
-+	int fullWidth = 0;
-+	int fullHeight = 0;
- };
---- a/source/image/ImageFileData.cpp
-+++ b/source/image/ImageFileData.cpp
-@@ -38,6 +38,12 @@
- 	: path(path), extension(Format::LowerCase(path.extension().string()))
- {
- 	string name = (path.lexically_relative(source).parent_path() / path.stem()).generic_string();
-+	for(int factor : {2, 4, 8})
-+		if(name.ends_with("@down" + to_string(factor)))
-+		{
-+			downscale = factor;
-+			name.resize(name.size() - 6);
-+		}
- 	if(name.ends_with("@2x"))
- 	{
- 		is2x = true;
---- a/source/image/ImageFileData.h
-+++ b/source/image/ImageFileData.h
-@@ -36,6 +36,8 @@
- 	bool is2x = false;
- 	bool noReduction = false;
- 	bool isSwizzleMask = false;
-+	// PortMaster: "@down<N>" marks an image the build shrank by N (2, 4 or 8); the sprite keeps the full size.
-+	int downscale = 1;
- 	BlendingMode blendingMode = BlendingMode::ALPHA;
- 	size_t frameNumber = 0;
- };
---- a/source/image/ImageSet.cpp
-+++ b/source/image/ImageSet.cpp
-@@ -120,6 +120,7 @@
- 	// Store the requested path.
- 	framePaths[data.is2x + (2 * data.isSwizzleMask)][data.frameNumber].swap(data.path);
- 	noReduction |= data.noReduction;
-+	downscale = max(downscale, data.downscale);
- }
  
- 
-@@ -212,6 +213,9 @@
+ 	uint32_t compressed_format = 0;
+ 	uint32_t compressed_size = 0;
+--- pa/source/image/ImageSet.cpp
++++ pb/source/image/ImageSet.cpp
+@@ -212,6 +212,9 @@
  
  	// Check whether we need to generate collision masks.
  	bool makeMasks = IsMasked(name);
-+	// Collision masks are made from the full-size image, so those sprites are shrunk after loading.
++	// PortMaster: collision masks are made from the full-size image, so those sprites are shrunk after loading.
 +	buffer[0].SetReduceOnRead(!noReduction && !makeMasks);
 +	buffer[2].SetReduceOnRead(!noReduction);
  
  	const auto UpdateFrameCount = [&]()
  	{
-@@ -268,6 +272,9 @@
- 	LoadSprites(paths[1], buffer[1], "@2x");
- 	LoadSprites(paths[2], buffer[2], "mask");
- 	LoadSprites(paths[3], buffer[3], "@2x mask");
-+	if(downscale > 1)
-+		buffer[0].SetScale(buffer[0].Scale() * downscale, buffer[0].FullWidth() * downscale,
-+			buffer[0].FullHeight() * downscale);
- 
- 	// Warn about a "high-profile" image that will be blurry due to rendering at 50% scale.
- 	bool willBlur = (buffer[0].Width() & 1) || (buffer[0].Height() & 1);
-@@ -298,6 +305,8 @@
- 	// Only masked sprites need to know their area.
- 	if(IsMasked(name) && !sprite->Area())
- 		sprite->SetArea(buffer[0].CalculateArea());
-+	if(downscale > 1)
-+		buffer[0].SetScale(downscale, buffer[0].Width() * downscale, buffer[0].Height() * downscale);
- 	sprite->LoadDimensions(buffer[0]);
- 	// Clear the buffer since no image data was actually uploaded.
- 	buffer[0].Clear();
---- a/source/image/ImageSet.h
-+++ b/source/image/ImageSet.h
-@@ -75,4 +75,6 @@
- 	ImageBuffer buffer[4];
- 	std::vector<Mask> masks;
- 	bool noReduction = false;
-+	// PortMaster: the factor the build shrank these images by (ImageFileData::downscale).
-+	int downscale = 1;
- };
---- a/source/image/Sprite.cpp
-+++ b/source/image/Sprite.cpp
+--- pa/source/image/Sprite.cpp
++++ pb/source/image/Sprite.cpp
 @@ -29,7 +29,7 @@
  	{
  		// Check whether this sprite is large enough to require size reduction.
  		Preferences::LargeGraphicsReduction setting = Preferences::GetLargeGraphicsReduction();
 -		if(!noReduction && (setting == Preferences::LargeGraphicsReduction::ALL
-+		if(!noReduction && buffer.Scale() == 1 && (setting == Preferences::LargeGraphicsReduction::ALL
++		if(!noReduction && buffer.Width() == buffer.DisplayWidth() && (setting == Preferences::LargeGraphicsReduction::ALL
  				|| (setting == Preferences::LargeGraphicsReduction::LARGEST_ONLY
  				&& buffer.Width() * buffer.Height() >= 1000000)))
  			buffer.ShrinkToHalfSize();
-@@ -118,8 +118,8 @@
- 
- void Sprite::LoadDimensions(const ImageBuffer &buffer)
- {
--	width = buffer.Width();
--	height = buffer.Height();
-+	width = buffer.FullWidth();
-+	height = buffer.FullHeight();
- 	frames = buffer.Frames();
- }
- 
-@@ -141,8 +141,8 @@
- 	// and its number of frames. ImageSet should ensure that either 1x
- 	// and 2x buffers contain the same number of frames, or the 2x buffer
- 	// is empty.
--	width = buffer1x.Width();
--	height = buffer1x.Height();
-+	width = buffer1x.FullWidth();
-+	height = buffer1x.FullHeight();
- 	frames = buffer1x.Frames();
- 	// Do nothing else if the buffer is empty.
- 	// (The buffer can be empty yet still have a width and height if uploading is disabled.)

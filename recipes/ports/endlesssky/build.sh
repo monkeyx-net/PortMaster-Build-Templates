@@ -13,7 +13,8 @@ LIBDIR="/usr/lib/${ARCH}-linux-gnu"
 FLAC_VERSION=1.4.3
 ZLIB_VERSION=1.3.1
 AVIF_VERSION=v1.1.1
-OXIPNG_VERSION=10.2.1
+# ETC2 compressor for the .ktx textures (es-ktx.cpp)
+ETCPAK_VERSION=2.1
 # The Love2D extractor needs libtheoradec, which AmberELEC (aarch64 only) lacks
 FILES=()
 [[ ${ARCH} == "aarch64" ]] && FILES=(
@@ -67,15 +68,15 @@ if [[ ! -f "${DEPS}/lib/libavif.a" ]]; then
 fi
 
 cd "${SRC}"
-# Low memory: decode large images at 1/2 ("Reduce large graphics"), 1/4 or 1/8 size (longest side
-# over $ES_IMAGE_MAX_SIZE) instead of shrinking them after loading, and read only the size of
-# deferred images (upstream allocates all frames at full size: 276 MB for star/smoke ring).
-# Images named "<name>@down<N>" (see assets below) keep N times their size in game.
-patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-portmaster.patch" \
-  || grep -q "SetReduceOnRead" source/image/ImageBuffer.h
-# Draw the mouse cursor in game (no SDL cursor on KMSDRM devices); D-pad moves between buttons in menus
-patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/endless-sky-cursor.patch" \
-  || grep -q "NavigateZones" source/Panel.h
+# Patches (each file's header explains it): ETC2 .ktx loader (from endless-mobile), low-memory
+# image loading, controls for gptokeyb's mouse (cursor, D-pad between buttons, from mandresve's
+# port: more screens reachable, random pilot name), log diagnostics and SIGUSR1 screenshots.
+# (-N and the grep allow re-running on an already patched source)
+apply() { patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/$1" || grep -q "$2" "$3"; }
+apply endless-sky-ktx.patch "KtxFile.cpp" source/CMakeLists.txt
+apply endless-sky-portmaster.patch "SetReduceOnRead" source/image/ImageBuffer.h
+apply endless-sky-controls.patch "NavigateZones" source/Panel.h
+apply endless-sky-diagnostics.patch "RequestScreenshot" source/GameWindow.cpp
 # The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720
 sed -i '/minZoom = max(minZoom, 100);/d' source/Screen.cpp
 if grep -q 'minZoom = max(minZoom, 100);' source/Screen.cpp; then echo "Error: Screen.cpp not patched"; exit 1; fi
@@ -109,33 +110,48 @@ for file in "${FILES[@]}"; do
   cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
 done
 
-# Smaller assets, same look at 1080p: PNGs recompressed losslessly (oxipng, ~25%), and images over
-# 2048 px (stars, UI backgrounds) shrunk to fit and renamed "@down<N>" so the game keeps their size.
-# Not ship/ and asteroid/ (collision masks are made from the pixels), font/ and icon/ (not sprites),
-# or names that already have an "@" marker.
+# Game files go in the x86_64 build only (the package step extracts both arch builds into one folder,
+# and etcpak's NEON and SSE code give slightly different blocks).
+if [[ "${ARCH}" == "x86_64" ]]; then
+# Images: ETC2 .ktx textures (compressed on the GPU, large ones halved with their original size stored)
+# made from upstream's PNG/JPEG by es-ktx (etcpak), not the PNG/JPEG themselves. Upstream images go in
+# only for sprites es-ktx could not convert, and for font/ (loaded as PNG). Sounds stay upstream's WAV.
+ETCPAK="${DEPS}/etcpak-${ETCPAK_VERSION}"
+if [[ ! -d "${ETCPAK}" ]]; then
+  wget -qO- "https://github.com/wolfpld/etcpak/archive/refs/tags/${ETCPAK_VERSION}.tar.gz" | tar -xz -C "${DEPS}"
+fi
+${CXX:-g++} ${CXXFLAGS} -std=c++20 -O2 -pthread -I"${ETCPAK}" -o "${DEPS}/es-ktx" \
+  "${CDIR}/recipes/ports/${PORT_FOLDER}/es-ktx.cpp" "${ETCPAK}"/{ProcessRGB,Tables,Dither}.cpp -lpng -ljpeg
 ASSETS="${SRC}/_assets"
-rm -rf "${ASSETS}" && mkdir -p "${ASSETS}"
-cp -r data shaders sounds images "${ASSETS}/"
-OXIPNG="${DEPS}/oxipng-${OXIPNG_VERSION}-${ARCH}-unknown-linux-musl/oxipng"
-[[ -x "${OXIPNG}" ]] || wget -qO- "https://github.com/shssoichiro/oxipng/releases/download/v${OXIPNG_VERSION}/oxipng-${OXIPNG_VERSION}-${ARCH}-unknown-linux-musl.tar.gz" \
-  | tar -xz -C "${DEPS}"
+rm -rf "${ASSETS}" && mkdir -p "${ASSETS}/images"
+cp -r data shaders sounds "${ASSETS}/"
+"${DEPS}/es-ktx" images "${ASSETS}/images"
+# Sprite name + kind (@2x, @sw) of an image file, as the game's ImageFileData reads it
+BLEND_FRAME='^(.*)[-+~=^][0-9]*$'
+sprite_key() {
+  local n="${1%.*}" k=""
+  [[ $n == *@2x ]] && n="${n%@2x}" k="2x"
+  n="${n%@1x}"
+  [[ $n == *@sw ]] && n="${n%@sw}" k="${k}sw"
+  [[ $n =~ $BLEND_FRAME ]] && n="${BASH_REMATCH[1]}"
+  echo "${n}|${k}"
+}
+declare -A HAVE_KTX
+while IFS= read -r f; do HAVE_KTX["$(sprite_key "$f")"]=1; done \
+  < <(cd "${ASSETS}/images" && find . -type f -name '*.ktx' | sed 's|^\./||')
+fallback=0
+while IFS= read -r f; do
+  [[ ${HAVE_KTX["$(sprite_key "$f")"]} ]] && continue
+  mkdir -p "${ASSETS}/images/$(dirname "$f")" && cp "images/$f" "${ASSETS}/images/$f"
+  fallback=$((fallback + 1))
+done < <(cd images && find . -type f | sed 's|^\./||')
+echo "images: $(find "${ASSETS}/images" -name '*.ktx' | wc -l) .ktx, ${fallback} upstream files without a .ktx"
 cd "${ASSETS}"
-find images -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) ! -name '*@*' \
-  ! -path 'images/ship/*' ! -path 'images/asteroid/*' ! -path 'images/font/*' ! -path 'images/icon/*' -print0 \
-  | xargs -0 identify -format '%w %h %i\n' 2>/dev/null \
-  | while read -r w h f; do
-      n=1
-      while (( (w > h ? w : h) / n > 2048 )); do n=$((n * 2)); done
-      (( n > 1 )) || continue
-      convert "$f" -filter Box -resize "$((w / n))x$((h / n))!" -quality 92 "${f%.*}@down${n}.${f##*.}"
-      rm "$f"
-    done
-"${OXIPNG}" -q -o 2 --strip safe -i off -r images
 
-# Game files (7000+ small files install slowly from the zip) go in archives that the launcher
-# extracts on first run. ~300 MB in all, so they are split (images/ per subfolder) into
+# Game files (thousands of small files install slowly from the zip) go in archives that the launcher
+# extracts on first run. They are split (images/ per subfolder) into
 # assets<N>.tar.gz of at most ~90 MB each, under GitHub's 100 MB file limit. Sorted, fixed
-# mtime/owner and gzip -n, so both arch builds write the same archives.
+# mtime/owner and gzip -n, so rebuilds write the same archives.
 part=1 size=0 list=()
 pack() {
   tar --sort=name --mtime='2020-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - "${list[@]}" \
@@ -149,11 +165,13 @@ for d in data shaders sounds images/*; do
 done
 pack
 cd "${SRC}"
+fi
 cp license.txt dist/licenses/LICENSE.endless-sky.txt
 cp copyright dist/licenses/LICENSE.endless-sky-assets.txt
 cp "${DEPS}/src/flac-${FLAC_VERSION}/COPYING.Xiph" dist/licenses/LICENSE.flac.txt
 cp "${DEPS}/src/libavif-${AVIF_VERSION#v}/LICENSE" dist/licenses/LICENSE.libavif.txt
 cp "${DEPS}/src/zlib-${ZLIB_VERSION}/LICENSE" dist/licenses/LICENSE.minizip.txt
+[[ "${ARCH}" == "x86_64" ]] && cp "${ETCPAK}/LICENSE.txt" dist/licenses/LICENSE.etcpak.txt
 
 ldd "dist/${PORT_EXE}.${ARCH}" || true
 objdump -T "dist/${PORT_EXE}.${ARCH}" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
