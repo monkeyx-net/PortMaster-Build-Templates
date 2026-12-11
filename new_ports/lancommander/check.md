@@ -1,8 +1,8 @@
 # check_port: lancommander
 
-`check_port.sh lancommander --fix --fix-license` on 2026-12-10 22:14, commit d6c3da9.
+`check_port.sh lancommander --test` on 2026-12-11 15:31, commit fa46ff8b0.
 
-**Result: ok, 2 warning(s)**
+**Result: dry run, changes: none; 0 error(s) left, 2 warning(s)**
 
 ## Warnings
 

@@ -81,6 +81,31 @@ function handlers.library(c, job)
     return { games = out, updates = updates }
 end
 
+-- every game the server offers this user (respecting its collection restrictions)
+function handlers.depot(c)
+    local res, err = c:get_json("/api/Depot")
+    if not res then error(err, 0) end
+    local out = {}
+    for _, g in ipairs(v(res.games) or {}) do
+        local cover = v(g.cover)
+        out[#out + 1] = {
+            id = g.id, title = v(g.title) or "?", sortTitle = v(g.sortTitle),
+            description = v(g.description), inLibrary = v(g.inLibrary) == true,
+            cover = type(cover) == "table" and v(cover.id) or nil,
+        }
+    end
+    return { games = out }
+end
+
+function handlers.add(c, job)
+    local path = "/api/Library/AddToLibrary/" .. job.id
+    local status, res = c:post(path)
+    if status == 401 and c:refresh() then status, res = c:post(path) end
+    if not status then error("Cannot reach server: " .. tostring(res), 0) end
+    if status ~= 200 then error("Could not add the game (HTTP " .. tostring(status) .. ")", 0) end
+    return { id = job.id }
+end
+
 function handlers.cover(c, job)
     local tmp = job.file .. ".part"
     local ok = c:download("/api/Media/" .. job.media .. "/Thumbnail?width=" .. job.width, tmp)

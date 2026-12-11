@@ -1,7 +1,7 @@
 ## Notes
 A lightweight client for [LANCommander](https://github.com/LANCommander/LANCommander), written in Love2D for PortMaster. Thanks to the LANCommander team for the server and its API.
 
-Sign in to a LANCommander server on your network (host:port, plain HTTP; the default port is 1337), then install, update, uninstall and play the games in your library. Only games with a native Linux build for your device run: give them a Primary action marked for Linux on the server. Windows games, game scripts (PowerShell) and redistributables are not supported.
+Sign in to a LANCommander server on your network (host:port, plain HTTP; the default port is 1337), then install, update, uninstall and play the games in your library. Start > Browse depot lists every game the server offers you; A adds one to your library. Only games with a native Linux build for your device run: give them a Primary action marked for Linux on the server. Windows games, game scripts (PowerShell) and redistributables are not supported.
 
 Games are installed to `lancommander/games`. The server address, sign-in and installed games are kept in `lancommander/conf/state.json`.
 
@@ -15,11 +15,11 @@ Without a network or with the server down, the client lists the installed games 
 |--|--|
 | Dpad / Left Analog | Navigate |
 | L1 / R1 | Page up / down |
-| A | Install or play / select |
-| B | Back |
+| A | Install or play / add to library (depot) / select |
+| B | Back (depot: return to library) |
 | X | Game menu (play, update, uninstall) |
 | Y | Refresh library |
-| Start | Account menu (sign out, quit) |
+| Start | Menu (browse depot, refresh, sign out, quit) |
 | Select | Quit |
 
 On the on-screen keyboard: A types, B deletes, X adds a space, Y toggles shift, Start accepts and Select cancels.

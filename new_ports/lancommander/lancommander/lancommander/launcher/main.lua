@@ -34,6 +34,7 @@ local toast, toastTime = nil, 0
 
 local login = { sel = 1, password = "" }
 local library = { games = {}, sel = 1, top = 1, updates = {}, loaded = false, offline = false }
+local depot = { games = {}, sel = 1, top = 1, loaded = false }  -- all games on the server (/api/Depot)
 local covers = {}           -- media id -> Image | false (failed) | "loading"
 
 local worker
@@ -99,7 +100,9 @@ local function refresh_library()
     run("library", { installed = installed }, library.loaded and nil or "Loading library...")
 end
 
-local function selected_game() return library.games[library.sel] end
+-- the list on screen: the library or the depot
+local function cur_list() return screen == "depot" and depot or library end
+local function selected_game(list) list = list or cur_list() return list.games[list.sel] end
 
 local function sort_games(games)
     table.sort(games, function(a, b)
@@ -139,6 +142,17 @@ local function request_cover(game)
     covers[game.cover] = "loading"
     run("cover", { id = game.cover, media = game.cover, file = paths.covers .. "/" .. game.cover .. ".img",
                    width = math.floor(200 * transform.scale) })
+end
+
+local function open_depot()
+    if library.offline then notify("Offline: press Y to reconnect") return end
+    screen = "depot"
+    run("depot", {}, depot.loaded and nil or "Loading depot...")
+end
+
+local function add_to_library(game)
+    if game.inLibrary then notify("Already in your library") return end
+    run("add", { id = game.id }, "Adding " .. game.title .. "...")
 end
 
 local function install(game)
@@ -219,12 +233,14 @@ end
 
 local function account_menu()
     menu = { title = "LANCommander", sel = 1, items = {
+        { "Browse depot", open_depot },
         { "Refresh library", refresh_library },
         { "Sign out", function()
             state.token = nil
             save_state()
             screen = "login"
             library = { games = {}, sel = 1, top = 1, updates = {}, loaded = false }
+            depot = { games = {}, sel = 1, top = 1, loaded = false }
         end },
         { "Quit", function() love.event.quit(0) end },
         { "Cancel", function() end },
@@ -248,7 +264,7 @@ end
 function handle.library(r)
     local games = r.res.games
     sort_games(games)
-    local cur = selected_game()
+    local cur = selected_game(library)
     library.games, library.updates, library.loaded, library.offline = games, r.res.updates or {}, true, false
     library.sel = 1
     for i, g in ipairs(games) do if cur and g.id == cur.id then library.sel = i end end
@@ -262,6 +278,21 @@ function handle.library(r)
     save_state()
     sync_saves()
     request_cover(selected_game())
+end
+
+function handle.depot(r)
+    local games = r.res.games
+    sort_games(games)
+    local cur = selected_game(depot)
+    depot.games, depot.loaded, depot.sel = games, true, 1
+    for i, g in ipairs(games) do if cur and g.id == cur.id then depot.sel = i end end
+    request_cover(selected_game())
+end
+
+function handle.add(r)
+    for _, g in ipairs(depot.games) do if g.id == r.res.id then g.inLibrary = true end end
+    notify("Added to your library", 2)
+    refresh_library()
 end
 
 function handle.cover(r)
@@ -397,23 +428,41 @@ local function login_action(a)
 end
 
 local ROWS = 11
+-- up/down/left/right move the selection of a list; returns false for other actions
+local function list_move(list, a)
+    local n = #list.games
+    if a == "up" and n > 0 then list.sel = (list.sel - 2) % n + 1
+    elseif a == "down" and n > 0 then list.sel = list.sel % n + 1
+    elseif a == "left" and n > 0 then list.sel = math.max(1, list.sel - ROWS)
+    elseif a == "right" and n > 0 then list.sel = math.min(n, list.sel + ROWS)
+    else return false end
+    if list.sel < list.top then list.top = list.sel end
+    if list.sel >= list.top + ROWS then list.top = list.sel - ROWS + 1 end
+    request_cover(selected_game(list))
+    return true
+end
+
+local function depot_action(a)
+    if list_move(depot, a) then return end
+    local game = selected_game(depot)
+    if a == "a" and game then add_to_library(game)
+    elseif a == "b" then screen = "library"
+    elseif a == "y" then run("depot", {})
+    elseif a == "start" then account_menu()
+    elseif a == "back" then love.event.quit(0)
+    end
+end
+
 local function library_action(a)
-    local n = #library.games
-    local game = selected_game()
-    if a == "up" and n > 0 then library.sel = (library.sel - 2) % n + 1
-    elseif a == "down" and n > 0 then library.sel = library.sel % n + 1
-    elseif a == "left" and n > 0 then library.sel = math.max(1, library.sel - ROWS)
-    elseif a == "right" and n > 0 then library.sel = math.min(n, library.sel + ROWS)
-    elseif a == "a" and game then
+    if list_move(library, a) then return end
+    local game = selected_game(library)
+    if a == "a" and game then
         if state.installed[game.id] then play(game) else install(game) end
     elseif a == "x" and game then game_menu(game)
     elseif a == "y" then refresh_library()
     elseif a == "start" then account_menu()
     elseif a == "back" then love.event.quit(0)
     end
-    if library.sel < library.top then library.top = library.sel end
-    if library.sel >= library.top + ROWS then library.top = library.sel - ROWS + 1 end
-    request_cover(selected_game())
 end
 
 local function menu_action(a)
@@ -431,7 +480,9 @@ local function handle_action(a)
     if busy then return end
     if keyboard then keyboard:action(a) return end
     if menu then menu_action(a) return end
-    if screen == "login" then login_action(a) else library_action(a) end
+    if screen == "login" then login_action(a)
+    elseif screen == "depot" then depot_action(a)
+    else library_action(a) end
 end
 
 local held = { action = nil, t = 0 }
@@ -702,35 +753,46 @@ local function draw_login()
     hint_bar("A edit   Up/Down move   Start sign in   Select quit")
 end
 
+-- the library and the depot share this screen; the depot marks games already in the library
 local function draw_library()
+    local list = cur_list()
+    local in_depot = (list == depot)
     -- header
     love.graphics.setColor(colors.text)
-    vprint("Library", fonts.title, 20, 12, 300, "left")
+    vprint(in_depot and "Depot" or "Library", fonts.title, 20, 12, 300, "left")
+    -- server status dot: green online, red offline, grey while loading
+    local who = clip((state.username or "") .. " @ " .. (state.server or ""):gsub("^http://", ""), fonts.small, 300)
+    love.graphics.setColor(colors.dim)
+    vprint(who, fonts.small, VW - 320, 18, 300, "right")
+    local s = transform.scale  -- fonts are measured in screen pixels
+    local dot_x, dot_y = VW - 20 - fonts.small:getWidth(who) / s - 12, 18 + fonts.small:getHeight() / s / 2
+    love.graphics.setColor(library.offline and colors.warn or library.loaded and colors.good or colors.dim)
+    love.graphics.circle("fill", dot_x, dot_y, 6)
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.circle("line", dot_x, dot_y, 6)
     if library.offline then
         love.graphics.setColor(colors.warn)
-        vprint("Offline", fonts.small, 120, 18, 100, "left")
+        vprint("Offline", fonts.small, dot_x - 110, 18, 100, "right")
     end
-    love.graphics.setColor(colors.dim)
-    vprint(clip((state.username or "") .. " @ " .. (state.server or ""):gsub("^http://", ""), fonts.small, 300),
-           fonts.small, VW - 320, 18, 300, "right")
 
     local list_x, list_w, top_y, row_h = 12, 300, 48, 34
-    if #library.games == 0 then
+    if #list.games == 0 then
         love.graphics.setColor(colors.dim)
-        vprint(library.offline and "Server not reachable and no games installed.\nPress Y to retry."
-               or library.loaded and "Your library is empty.\nAdd games on the server, then press Y."
+        vprint(in_depot and (depot.loaded and "The server has no games for your account." or "Loading...")
+               or library.offline and "Server not reachable and no games installed.\nPress Y to retry."
+               or library.loaded and "Your library is empty.\nStart > Browse depot to add games."
                or "Loading...", fonts.normal, list_x, 120, list_w, "center")
     end
-    for i = library.top, math.min(#library.games, library.top + ROWS - 1) do
-        local g = library.games[i]
-        local y = top_y + (i - library.top) * row_h
-        local s = (i == library.sel)
+    for i = list.top, math.min(#list.games, list.top + ROWS - 1) do
+        local g = list.games[i]
+        local y = top_y + (i - list.top) * row_h
+        local s = (i == list.sel)
         love.graphics.setColor(s and colors.accent or colors.row)
         love.graphics.rectangle("fill", list_x, y, list_w, row_h - 4, 6, 6)
         local inst = state.installed[g.id]
         local mark_w = 0
-        if inst then
-            local upd = library.updates[g.id]
+        if (in_depot and g.inLibrary) or (not in_depot and inst) then
+            local upd = not in_depot and library.updates[g.id]
             love.graphics.setColor(upd and colors.warn or colors.good)
             love.graphics.circle("fill", list_x + list_w - 14, y + (row_h - 4) / 2, 5)
             mark_w = 20
@@ -739,9 +801,9 @@ local function draw_library()
         vprint(clip(g.title, fonts.normal, list_w - 20 - mark_w), fonts.normal, list_x + 10, y + 6,
                list_w - 20 - mark_w, "left")
     end
-    if #library.games > ROWS then
+    if #list.games > ROWS then
         love.graphics.setColor(colors.dim)
-        vprint(("%d / %d"):format(library.sel, #library.games), fonts.small, list_x, top_y + ROWS * row_h,
+        vprint(("%d / %d"):format(list.sel, #list.games), fonts.small, list_x, top_y + ROWS * row_h,
                list_w, "center")
     end
 
@@ -767,13 +829,17 @@ local function draw_library()
         cy = cy + 26
         local inst = state.installed[g.id]
         local status
-        if inst then
+        if in_depot then
+            inst = nil
+            status = g.inLibrary and "In your library" or "Not in your library"
+        elseif inst then
             status = "Installed" .. (inst.version and (" - v" .. inst.version) or "")
             if library.updates[g.id] then status = status .. "\nUpdate available: v" .. library.updates[g.id] end
         else
             status = "Not installed"
         end
-        love.graphics.setColor(inst and (library.updates[g.id] and colors.warn or colors.good) or colors.dim)
+        love.graphics.setColor((in_depot and g.inLibrary) and colors.good
+                               or inst and (library.updates[g.id] and colors.warn or colors.good) or colors.dim)
         vprint(status, fonts.small, dx + 10, cy, dw - 20, "center")
         cy = cy + (library.updates[g.id] and inst and 38 or 22)
         local desc = plain(g.description)
@@ -786,6 +852,11 @@ local function draw_library()
         end
     end
 
+    if in_depot then
+        hint_bar((g and not g.inLibrary and "A add to library   " or "") .. "B library   Y refresh   Start account"
+                 .. "   Select quit")
+        return
+    end
     local game_a = g and (state.installed[g.id] and "A play" or "A install") or ""
     hint_bar(game_a .. "   X game menu   Y " .. (library.offline and "reconnect" or "refresh")
              .. "   Start account   Select quit")
