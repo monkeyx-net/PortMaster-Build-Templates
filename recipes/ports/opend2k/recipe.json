@@ -1,0 +1,19 @@
+{
+  "recipe_version": 1,
+  "name": "opend2k.zip",
+  "port_json": "new_ports/opend2k/opend2k/opend2k/port.json",
+  "source": {
+    "date_updated": "",
+    "port_exe": "d2k",
+    "port_build": "cmake",
+    "port_checksum": "",
+    "port_url": "OpenD2K/opend2k",
+    "port_download": "",
+    "port_version": ""
+  },
+  "test": {
+    "delay": 15,
+    "keys": "start",
+    "needs_data": "*Gruntmods*.exe conf/GameData"
+  }
+}

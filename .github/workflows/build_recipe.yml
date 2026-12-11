@@ -35,6 +35,7 @@ on:
           - 'nookery'
           - 'onsyuri'
           - 'opencan'
+          - 'opend2k'
           - 'opengolf'
           - 'opensgolf'
           - 'openswos'
