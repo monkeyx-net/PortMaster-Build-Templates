@@ -27,11 +27,13 @@ git -C "$SHIM" apply --reverse --check "${RECIPE}/sdl3-sdl2-backend-fixes.patch"
   || git -C "$SHIM" apply "${RECIPE}/sdl3-sdl2-backend-fixes.patch" || exit 1
 
 # OpenD2K is C++20, which the Ubuntu 20.04 gcc/libstdc++ lacks: on aarch64 use clang with libc++
-# linked statically
+# linked statically. libSDL3.so links with the system ld (binutils 2.34), which lacks the
+# --dependency-file option CMake passes to linkers it thinks support it.
 CMAKE_ARGS=()
 if [[ "${ARCH}" == "aarch64" ]]; then
   export CC=clang-18 CXX=clang++-18 CXXFLAGS="-stdlib=libc++"
   CMAKE_ARGS=(-DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -nostdlib++ -Wl,-Bstatic -lc++ -lc++abi -Wl,-Bdynamic")
+  CMAKE_ARGS+=(-DCMAKE_LINK_DEPENDS_USE_LINKER=OFF)
 fi
 
 cd "new_ports/${PORT_FOLDER}/source"
