@@ -2,13 +2,21 @@
 
 ### Information
 
-[OpenD2K](https://github.com/OpenD2K/opend2k) is a native, open-source rebuild of Dune 2000 (Westwood, 1998). It plays the original game from the original game files with the original rules: all three campaigns, skirmish against the original computer player, the original menus, sounds, music and cutscenes. The port starts in the original 1998 graphics; Enhanced 2D is available under Options. The 3D mode needs Vulkan and is not available in this port.
+[OpenD2K](https://github.com/OpenD2K/opend2k) is a native, open-source rebuild of Dune 2000 (Westwood, 1998). It plays the original game from the original game files with the original rules: all three campaigns, skirmish against the original computer player, the original menus, sounds, music and cutscenes. The port starts in the original 1998 graphics; Enhanced 2D can be chosen in the launcher. The 3D mode needs Vulkan and is not available in this port.
 
 ### Installation
 
 OpenD2K contains no game data. Download the free [Dune 2000 Gruntmods Edition](https://gruntmods.com/dune_2000_gruntmods_edition/) installer (`Dune 2000 Gruntmods Edition <version>.exe`) and copy it into `ports/opend2k`. On the first start the game shows "Found: ... - Unpack": choose it and wait until the game data is unpacked (once, into `ports/opend2k/conf`). The `.exe` can be deleted afterwards. A `Dune 2000` folder from an existing installation copied into `ports/opend2k` works too.
 
 Settings, saves and the unpacked data are in `ports/opend2k/conf`; delete `conf/settings.ini` to reset the settings. Logs are written to `ports/opend2k/log.txt` and `conf/opend2k.log`; please include them when reporting an issue.
+
+### Launcher
+
+A settings launcher opens before the game: graphics (Original or Enhanced 2D), controls (Original or Modern), render resolution, interface and cursor size, frame rate limit, cutscenes and mouse speed, and the controls image. Choose Play, or wait for it to start the game. Changing Graphics applies that preset's options on the next start; the game's own Options menu has the rest.
+
+### Controls
+
+Hold L1 (Ctrl) and press A to force attack, R1 (Alt) and A to force move, L2 (Shift) and A to add to the selection. X stops (S), Y deploys an MCV (D), R2 centres on the base (H). Select opens the menu (Esc).
 
 ### Thanks
 
@@ -21,18 +29,18 @@ Settings, saves and the unpacked data are in `ports/opend2k/conf`; delete `conf/
 
 | Button | Action |
 |--|--|
-| Left stick | Mouse cursor |
-| D-pad | Scroll the map / menu |
-| Right stick | Scroll the map |
-| A | Left click (select / order) |
-| B | Right click |
-| X | Stop (S) |
-| Y | Deploy (D) |
-| L1 | Ctrl (hold: force attack, Ctrl + 1..9 groups) |
-| R1 | Alt (hold: force move) |
-| L2 | Shift (hold: add to selection) |
-| R2 | Centre on base (H) |
-| Select | Menu (Esc) |
+| Left stick | Mouse |
+| D-pad | Scroll |
+| Right stick | Scroll |
+| A | Click |
+| B | R-click |
+| X | Stop |
+| Y | Deploy |
+| L1 | Ctrl |
+| R1 | Alt |
+| L2 | Shift |
+| R2 | Base |
+| Select | Esc |
 | Start | Enter |
 
 ## Compile

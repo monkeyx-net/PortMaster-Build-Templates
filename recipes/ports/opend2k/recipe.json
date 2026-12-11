@@ -11,6 +11,12 @@
     "port_download": "",
     "port_version": ""
   },
+  "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua"
+  ],
+  "controls": "launcher/controls.png",
   "test": {
     "delay": 15,
     "keys": "start",

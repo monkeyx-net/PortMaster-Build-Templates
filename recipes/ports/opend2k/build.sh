@@ -4,7 +4,11 @@ PORT_FOLDER="$1"
 PORT_BUILD="$2"
 PORT_EXE="$3"
 ARCH="$4"
+# The Love2D settings launcher needs libtheoradec on AmberELEC
 FILES=()
+[[ ${ARCH} == "aarch64" ]] && FILES+=(
+  "libtheoradec.so.1"
+)
 CDIR=$(pwd)
 DEST_DIR="${CDIR}/dist/libs.${ARCH}"
 SOURCE_DIR="/usr/lib/${ARCH}-linux-gnu"
