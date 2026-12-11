@@ -1,0 +1,19 @@
+{
+  "recipe_version": 1,
+  "name": "opensgolf.zip",
+  "port_json": "new_ports/opensgolf/opensgolf/opensgolf/port.json",
+  "source": {
+    "date_updated": "2026-12-09",
+    "port_exe": "opensgolf",
+    "port_build": "cargo build --release --locked -p opensgolf --no-default-features --features audio",
+    "port_checksum": "0bfe0e3623597958fa092925cfbdee798a84e77e5bb87b1a260f66164f9d0f88",
+    "port_url": "crspytopgn/opensgolf",
+    "port_download": "https://github.com/crspytopgn/opensgolf/archive/refs/tags/v0.9.18.tar.gz",
+    "port_version": "v0.9.18"
+  },
+  "screenshot": {
+    "delay": 10,
+    "args": "--size 640x480 --screen play --mute"
+  },
+  "controls": "controls/controls.png"
+}
