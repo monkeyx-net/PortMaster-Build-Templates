@@ -49,6 +49,10 @@ if [[ "$PM_CAN_MOUNT" != "N" ]]; then
 fi
 $ESUDO mount "$controlfolder/libs/${weston_runtime}.squashfs" "${weston_dir}"
 
+# Controls screen for 10 seconds (any button skips)
+source $controlfolder/runtimes/"love_11.5"/love.txt
+$LOVE_RUN controls/controls.love controls/controls.png 10 $DISPLAY_WIDTH $DISPLAY_HEIGHT
+
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
 pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 

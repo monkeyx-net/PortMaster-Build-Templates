@@ -14,5 +14,6 @@
   "screenshot": {
     "delay": 10,
     "args": "--size 640x480 --screen play --mute"
-  }
+  },
+  "controls": "controls/controls.png"
 }

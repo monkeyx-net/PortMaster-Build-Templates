@@ -10,17 +10,22 @@ The game was made for 800x600, so text is small on 640x480 screens.
 
 | Button | Action |
 |--|--|
+| D-Pad | Scroll / lists |
 | Left Analog | Mouse |
-| Right Analog | Scroll the course |
-| D-Pad | Arrow keys (scroll, lists) |
-| A | Left click (hold to drag or paint) |
-| B | Right click (undo/remove, fire staff) |
-| X | Turn building / next design |
+| Right Analog | Scroll |
+| A | Left click |
+| B | Right click |
+| X | Turn / next design |
 | Y | Game speed |
-| L1/R1 | Turn the view |
-| L2/R2 | Zoom out/in |
+| L1 | Turn view |
+| R1 | Turn view back |
+| L2 | Zoom out |
+| R2 | Zoom in |
 | L3 | Open hole |
-| Start | System Functions (save, load, quit) |
+| Select | - |
+| Start | Menu |
+
+Hold A to drag or paint. B removes and undoes, and fires staff. Start opens System Functions (save, load, quit). The launcher shows the controls for 10 seconds before the game (any button skips).
 
 ## Compile
 

@@ -7,6 +7,12 @@ PORT_BUILD="$2"
 PORT_EXE="$3"
 ARCH="$4"
 
+# The Love2D controls screen needs libtheoradec, which AmberELEC (aarch64 only) lacks
+FILES=()
+[[ ${ARCH} == "aarch64" ]] && FILES=(
+  "libtheoradec.so.1"
+)
+
 # The builder images do not ship Rust, so install a toolchain into $HOME
 # (HOME=/tmp inside the build container).
 export CARGO_HOME="${HOME}/.cargo"
@@ -42,10 +48,18 @@ fi
 
 ${PORT_BUILD}
 
-# The free base set, fonts and text are built into the binary, so only the executable is shipped.
+# The free base set, fonts and text are built into the binary.
 mkdir -p dist
 cp "target/release/opensgolf" "dist/${PORT_EXE}.${ARCH}"
 strip "dist/${PORT_EXE}.${ARCH}" || true
+
+mkdir -p "dist/libs.${ARCH}"
+for file in "${FILES[@]}"; do
+  # The builder image's own libtheoradec (no cairo) is not in ldconfig's cache
+  path=$(ldconfig -p | awk -v l="$file" '$1 == l { print $NF; exit }')
+  [[ -n "$path" ]] || path="/usr/lib/${ARCH}-linux-gnu/${file}"
+  cp -L "$path" "dist/libs.${ARCH}/" 2>/dev/null || echo "Warning: ${file} not found"
+done
 
 tar -czf "/workspace/${PORT_FOLDER}-linux-${ARCH}.tar.gz" -C dist .
 ls -lha dist
