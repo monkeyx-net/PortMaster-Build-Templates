@@ -24,6 +24,7 @@ CONFDIR="$GAMEDIR/conf"
 
 cd $GAMEDIR
 mkdir -p "$CONFDIR"
+bind_directories "$XDG_DATA_HOME/opensgolf" "$CONFDIR"
 chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 
 # Optional: a copy of the original SimGolf (the folder with Data, Flics and Sounds) in simgolf/.
@@ -53,7 +54,7 @@ pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 
 $ESUDO env CRUSTY_BLOCK_INPUT=1 \
 $weston_dir/westonwrap.sh headless noop kiosk crusty_glx_gl4es \
-HOME=$CONFDIR XDG_DATA_HOME=$CONFDIR WAYLAND_DISPLAY= \
+WAYLAND_DISPLAY= \
 $GAMEDIR/$GAMEBINARY.${DEVICE_ARCH} $GAMEARGS
 
 $ESUDO $weston_dir/westonwrap.sh cleanup

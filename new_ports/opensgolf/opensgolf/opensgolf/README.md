@@ -20,7 +20,6 @@ The game was made for 800x600, so text is small on 640x480 screens.
 | L1/R1 | Turn the view |
 | L2/R2 | Zoom out/in |
 | L3 | Open hole |
-| R3 | Slow mouse (hold) |
 | Start | System Functions (save, load, quit) |
 
 ## Compile

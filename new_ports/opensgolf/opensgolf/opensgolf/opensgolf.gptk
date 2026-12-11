@@ -11,7 +11,7 @@ r1 = home
 l2 = x
 r2 = z
 l3 = h
-r3 = mouse_slow
+r3 = \"
 
 up = up
 down = down
