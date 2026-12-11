@@ -4,12 +4,12 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-10_
+_Last checked: 2026-12-11_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
 | -- | animalcrossing | 🟢 | commit:f7fc9a1 | 2026-04-23 | -- |
-| -- | cm0102 | 🔵 | v0.8.3 | 2026-12-10 | -- |
+| -- | cm0102 | 🟢 | v0.8.3 | 2026-12-10 | -- |
 | -- | ddnet | 🟢 | 20.2.1 | 2026-11-09 | -- |
 | Defendguin | defendguin | 🔵 | commit:556ad68 | 2026-10-15 | 2026-02-14 |
 | -- | endlesssky | 🟢 | v0.11.4 | 2026-12-09 | -- |
@@ -21,16 +21,17 @@ _Last checked: 2026-12-10_
 | -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
 | Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
 | -- | lancommander | 🟢 | v2.2.1 | 2026-12-05 | -- |
-| -- | legoisland | 🔵 | continuous-2026-12-10 | 2026-12-10 | -- |
+| -- | legoisland | 🟢 | continuous-2026-12-10 | 2026-12-10 | -- |
 | Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |
 | Lix | lix | 🟢 | v0.10.36 | 2026-11-05 | 2026-11-15 |
 | Manic Miner | manicminer | 🔵 | 1.1.1 | 2026-03-01 | 2025-11-04 |
 | -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
 | -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
 | -- | opencan | 🟢 | v0.2.3 | 2026-12-09 | -- |
+| -- | opend2k | 🔵 | v0.0.5 | 2026-12-11 | -- |
 | Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
 | -- | opensgolf | 🟢 | v0.9.18 | 2026-12-09 | -- |
-| -- | openswos | 🟢 | commit:aa2d9ae | 2026-12-08 | -- |
+| -- | openswos | 🔵 | commit:764947a | 2026-12-11 | -- |
 | -- | opentennis | 🟢 | v2.3.0 | 2026-12-08 | -- |
 | -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
 | -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
@@ -47,7 +48,7 @@ _Last checked: 2026-12-10_
 | -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
 | -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
 
-_Checked: 38 &nbsp; 🟢 OK: 29 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 39 &nbsp; 🟢 OK: 30 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
