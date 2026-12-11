@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./OpenD2K.sh</path>
+    <name>OpenD2K</name>
+    <desc>OpenD2K is an open-source rebuild of Dune 2000 (Westwood, 1998): all three campaigns and skirmish with the original rules, menus, sounds and cutscenes, plus optional modern graphics and quality-of-life features.</desc>
+    <releasedate>19980831T000000</releasedate>
+    <developer>Intelligent Games / Westwood Studios</developer>
+    <publisher>Westwood Studios</publisher>
+    <genre>Strategy</genre>
+    <image>./opend2k/cover.png</image>
+  </game>
+</gameList>

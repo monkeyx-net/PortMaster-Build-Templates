@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "opend2k.zip",
+  "items": [
+    "OpenD2K.sh",
+    "opend2k"
+  ],
+  "items_opt": null,
+  "attr": {
+    "title": "OpenD2K",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "OpenD2K is an open-source rebuild of Dune 2000 (Westwood, 1998): all three campaigns and skirmish with the original rules, menus, sounds and cutscenes, plus optional modern graphics and quality-of-life features.",
+    "desc_md": null,
+    "inst": "Requires the Dune 2000 game files. Download the free Dune 2000 Gruntmods Edition installer (.exe) and copy it into ports/opend2k, then choose Unpack on the game's first screen. A Dune 2000 folder copied into ports/opend2k also works.",
+    "inst_md": null,
+    "genres": [
+      "strategy"
+    ],
+    "image": {},
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "free",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": "2.30"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "recipe_version": 1,
+  "name": "opend2k.zip",
+  "port_json": "new_ports/opend2k/opend2k/opend2k/port.json",
+  "source": {
+    "date_updated": "2026-12-11",
+    "port_exe": "d2k",
+    "port_build": "cmake",
+    "port_checksum": "cb4dbf174a52ad77f2f65c8e263115cb8333172657fd9c6fecdc1139f06d3b60",
+    "port_url": "OpenD2K/opend2k",
+    "port_download": "https://github.com/OpenD2K/opend2k/archive/refs/tags/v0.0.5.tar.gz",
+    "port_version": "v0.0.5"
+  },
+  "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua"
+  ],
+  "controls": "launcher/controls.png",
+  "test": {
+    "delay": 15,
+    "keys": "start",
+    "needs_data": "*Gruntmods*.exe conf/GameData"
+  }
+}
