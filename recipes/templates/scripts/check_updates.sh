@@ -387,9 +387,10 @@ check_port() {
 
 # Version from the port's version.json in PortMaster-New (repo "main") or
 # PortMaster-MV-New ("multiverse"): ports/<port>/<folder>/version.json.
-# Prints nothing if the port has no version.json there.
+# Prints it as a Markdown link to the port's folder in that repo, or nothing
+# if the port has no version.json there.
 pm_version() {
-    local zip="$1" releases_json="$2" repo folder gh_repo
+    local zip="$1" releases_json="$2" repo folder gh_repo version
     repo=$(jq -r --arg z "$zip" '.ports[$z].source.repo // empty' "$releases_json")
     folder=$(jq -r --arg z "$zip" '.ports[$z].items[1] // empty | rtrimstr("/")' "$releases_json")
     case "$repo" in
@@ -398,9 +399,11 @@ pm_version() {
         *)          return ;;
     esac
     [[ -n "$folder" ]] || return
-    curl -sf --max-time 15 \
+    version=$(curl -sf --max-time 15 \
         "https://raw.githubusercontent.com/${gh_repo}/main/ports/${zip%.zip}/${folder}/version.json" \
-        | jq -r '.version // empty' 2>/dev/null || true
+        | jq -r '.version // empty' 2>/dev/null) || true
+    [[ -n "$version" ]] \
+        && echo "[${version}](https://github.com/${gh_repo}/tree/main/ports/${zip%.zip})"
 }
 
 generate_report() {
