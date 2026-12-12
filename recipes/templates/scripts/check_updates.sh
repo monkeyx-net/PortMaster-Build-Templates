@@ -416,8 +416,14 @@ generate_report() {
                 ERROR)  r_badge="🔴" ;;
                 *)      r_badge="$r_status" ;;
             esac
+            # Relative links: README.md is at the repo root, so GitHub resolves
+            # them to the port and recipe folders on the current branch.
+            local r_port="$r_name" r_ver="${r_version:---}"
+            [[ -d "$DOWNLOADS_DIR/$r_name" ]] && r_port="[$r_name](new_ports/$r_name)"
+            [[ -f "$RECIPES_DIR/$r_name/recipe.json" && -n "$r_version" ]] \
+                && r_ver="[$r_version](recipes/ports/$r_name)"
             printf "| %s | %s | %s | %s | %s | %s |\n" \
-                "${r_title:---}" "$r_name" "$r_badge" "${r_version:---}" "${r_date:---}" "${r_pm_date:---}"
+                "${r_title:---}" "$r_port" "$r_badge" "$r_ver" "${r_date:---}" "${r_pm_date:---}"
         done
         echo ""
         echo "_Checked: $TOTAL &nbsp; 🟢 OK: $n_ok &nbsp; 🔵 Updates: $n_update &nbsp; 🔴 Errors: $ERRORS &nbsp; 🟡 Skipped: ${SKIPPED}_"
