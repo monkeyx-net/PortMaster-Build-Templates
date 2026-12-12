@@ -385,25 +385,24 @@ check_port() {
 
 # ─── Markdown report ──────────────────────────────────────────────────────────
 
-# Version from the port's version.json in PortMaster-New (repo "main") or
-# PortMaster-MV-New ("multiverse"): ports/<port>/<folder>/version.json.
-# Prints it as a Markdown link to the port's folder in that repo, or nothing
-# if the port has no version.json there.
-pm_version() {
-    local zip="$1" releases_json="$2" repo folder gh_repo version
+# Path of a port in PortMaster-New (repo "main") or PortMaster-MV-New
+# ("multiverse"): <owner/repo>/main/ports/<port>. Prints nothing if unknown.
+pm_port_path() {
+    local zip="$1" releases_json="$2" repo
     repo=$(jq -r --arg z "$zip" '.ports[$z].source.repo // empty' "$releases_json")
-    folder=$(jq -r --arg z "$zip" '.ports[$z].items[1] // empty | rtrimstr("/")' "$releases_json")
     case "$repo" in
-        main)       gh_repo="PortsMaster/PortMaster-New" ;;
-        multiverse) gh_repo="PortsMaster-MV/PortMaster-MV-New" ;;
-        *)          return ;;
+        main)       echo "PortsMaster/PortMaster-New/main/ports/${zip%.zip}" ;;
+        multiverse) echo "PortsMaster-MV/PortMaster-MV-New/main/ports/${zip%.zip}" ;;
     esac
-    [[ -n "$folder" ]] || return
-    version=$(curl -sf --max-time 15 \
-        "https://raw.githubusercontent.com/${gh_repo}/main/ports/${zip%.zip}/${folder}/version.json" \
-        | jq -r '.version // empty' 2>/dev/null) || true
-    [[ -n "$version" ]] \
-        && echo "[${version}](https://github.com/${gh_repo}/tree/main/ports/${zip%.zip})"
+}
+
+# Version from the port's ports/<port>/<folder>/version.json there, or nothing.
+pm_version() {
+    local zip="$1" releases_json="$2" path="$3" folder
+    folder=$(jq -r --arg z "$zip" '.ports[$z].items[1] // empty | rtrimstr("/")' "$releases_json")
+    [[ -n "$path" && -n "$folder" ]] || return 0
+    curl -sf --max-time 15 "https://raw.githubusercontent.com/${path}/${folder}/version.json" \
+        | jq -r '.version // empty' 2>/dev/null || true
 }
 
 generate_report() {
@@ -431,11 +430,21 @@ generate_report() {
         local n_ok=0 n_update=0
         for row in "${REPORT_ROWS[@]}"; do
             IFS='|' read -r r_name r_status r_version r_date r_url r_zip <<< "$row"
-            local r_title="" r_pm_date="" r_pm_version=""
+            local r_title="" r_pm_date="" r_pm_version="" r_pm_date_cell=""
             if [[ -f "$releases_json" && -n "$r_zip" ]]; then
                 r_title=$(jq -r --arg z "$r_zip" '.ports[$z].attr.title // empty' "$releases_json")
                 r_pm_date=$(jq -r --arg z "$r_zip" '.ports[$z].source.date_updated // empty' "$releases_json")
-                [[ -n "$r_pm_date" ]] && r_pm_version=$(pm_version "$r_zip" "$releases_json")
+                if [[ -n "$r_pm_date" ]]; then
+                    local r_pm_path r_pm_url
+                    r_pm_path=$(pm_port_path "$r_zip" "$releases_json")
+                    r_pm_version=$(pm_version "$r_zip" "$releases_json" "$r_pm_path")
+                    # Link the PM version and date to the port's folder in its PortMaster repo
+                    if [[ -n "$r_pm_path" ]]; then
+                        r_pm_url="https://github.com/${r_pm_path/\/main\//\/tree\/main\/}"
+                        [[ -n "$r_pm_version" ]] && r_pm_version="[${r_pm_version}](${r_pm_url})"
+                        r_pm_date_cell="[${r_pm_date}](${r_pm_url})"
+                    fi
+                fi
             fi
             # Up to date with upstream, but newer than the version in PortMaster
             # (YYYY-MM-DD dates compare as strings): still needs submitting.
@@ -457,7 +466,7 @@ generate_report() {
                 && r_ver="[$r_version](recipes/ports/$r_name)"
             printf "| %s | %s | %s | %s | %s | %s | %s |\n" \
                 "${r_title:---}" "$r_port" "$r_badge" "$r_ver" "${r_date:---}" \
-                "${r_pm_version:---}" "${r_pm_date:---}"
+                "${r_pm_version:---}" "${r_pm_date_cell:-${r_pm_date:---}}"
         done
         echo ""
         echo "_Checked: $TOTAL &nbsp; 🟢 OK: $n_ok &nbsp; 🔵 Updates: $n_update &nbsp; 🔴 Errors: $ERRORS &nbsp; 🟡 Skipped: ${SKIPPED}_"
