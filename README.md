@@ -4,51 +4,51 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-11_
+_Last checked: 2026-12-12_
 
 | Title | Port | Status | Version | Date Updated | PM Date Updated |
 |-------|------|--------|---------|--------------|-----------------|
-| -- | animalcrossing | 🟢 | commit:f7fc9a1 | 2026-04-23 | -- |
-| -- | cm0102 | 🔵 | v0.8.4 | 2026-12-11 | -- |
-| -- | ddnet | 🟢 | 20.2.1 | 2026-11-09 | -- |
-| Defendguin | defendguin | 🔵 | commit:556ad68 | 2026-10-15 | 2026-02-14 |
-| -- | endlesssky | 🟢 | v0.11.4 | 2026-12-09 | -- |
-| -- | epiphany | 🟢 | v0.9.2 | 2026-11-07 | -- |
-| -- | frozenbubble | 🟢 | v2.4.22 | 2026-11-02 | -- |
-| -- | fulltiltpinball | 🟢 | commit:1cc40da | 2026-12-09 | -- |
-| Ghostship | ghostship | 🟢 | 3.0.0 | 2026-11-18 | 2026-11-30 |
-| -- | goldeneye | 🟢 | v0.7.0 | 2026-12-09 | -- |
-| -- | gridrunner | 🟢 | commit:5551a37 | 2026-12-04 | -- |
-| Harmonist | harmonist | 🔵 | v1.0.3 | 2026-08-07 | 2026-01-07 |
-| -- | lancommander | 🟢 | v2.2.1 | 2026-12-05 | -- |
-| -- | legoisland | 🟢 | continuous-2026-12-10 | 2026-12-10 | -- |
-| Lighthouse | lighthouse | 🟢 | 1.2.2 | 2026-10-30 | 2026-11-30 |
-| Lix | lix | 🟢 | v0.10.36 | 2026-11-05 | 2026-11-15 |
-| Manic Miner | manicminer | 🔵 | 1.1.1 | 2026-03-01 | 2025-11-04 |
-| -- | nookery | 🟢 | v1.0.0 | 2026-11-07 | -- |
-| -- | onsyuri | 🟢 | v0.7.7beta | 2026-11-24 | -- |
-| -- | opencan | 🟢 | v0.2.3 | 2026-12-09 | -- |
-| -- | opend2k | 🟢 | v0.0.5 | 2026-12-11 | -- |
-| Open Golf | opengolf | 🟢 | v0.0.4 | 2026-11-08 | 2026-11-28 |
-| -- | opensgolf | 🟢 | v0.9.18 | 2026-12-09 | -- |
-| -- | openswos | 🔵 | commit:4cba34b | 2026-12-11 | -- |
-| -- | opentennis | 🟢 | v2.3.0 | 2026-12-08 | -- |
-| -- | paperboat | 🟢 | 1.0.3 | 2026-11-17 | -- |
-| -- | pikifen | 🟢 | 1.1.1 | 2026-11-07 | -- |
-| -- | rallychampionship | 🟢 | v1.1.0 | 2026-12-09 | -- |
-| -- | rallymayhem | 🟢 | v1.3.0 | 2026-12-09 | -- |
-| -- | recwars | 🟢 | v0.1.5 | 2026-11-02 | -- |
-| Shamogu | shamogu | 🔵 | v1.6.0 | 2026-09-25 | 2026-08-21 |
-| Space Invaders Part 2 | sip2 | 🔵 | commit:8ce398a | 2026-10-15 | 2026-03-17 |
-| Ship of Harkinian | soh | 🔵 | 9.3.2 | 2026-12-07 | 2026-11-30 |
-| Ship of Harkinian 2 | soh2 | 🟢 | 5.0.1 | 2026-08-26 | 2026-11-30 |
-| SpaghettiKart | spaghettikart | 🟢 | commit:ce0f935 | 2026-11-30 | 2026-11-30 |
-| Starship | starship | 🟢 | v2.0.0 | 2026-10-28 | 2026-11-30 |
-| Stunt Car Racer | stuntcarracer | 🔵 | continuous-2026-02-25 | 2026-02-25 | 2026-01-25 |
-| -- | tbftss | 🟢 | v1.5.1 | 2026-12-05 | -- |
-| -- | thelegendofedgar | 🟢 | 1.38 | 2026-03-27 | -- |
+| -- | [animalcrossing](new_ports/animalcrossing) | 🟢 | [commit:f7fc9a1](recipes/ports/animalcrossing) | 2026-04-23 | -- |
+| -- | [cm0102](new_ports/cm0102) | 🔵 | [v0.8.5](recipes/ports/cm0102) | 2026-12-12 | -- |
+| -- | [ddnet](new_ports/ddnet) | 🟢 | [20.2.1](recipes/ports/ddnet) | 2026-11-09 | -- |
+| Defendguin | defendguin | 🔵 | [commit:556ad68](recipes/ports/defendguin) | 2026-10-15 | 2026-02-14 |
+| -- | [endlesssky](new_ports/endlesssky) | 🟢 | [v0.11.4](recipes/ports/endlesssky) | 2026-12-09 | -- |
+| -- | [epiphany](new_ports/epiphany) | 🟢 | [v0.9.2](recipes/ports/epiphany) | 2026-11-07 | -- |
+| -- | [frozenbubble](new_ports/frozenbubble) | 🟢 | [v2.4.22](recipes/ports/frozenbubble) | 2026-11-02 | -- |
+| -- | [fulltiltpinball](new_ports/fulltiltpinball) | 🟢 | [commit:1cc40da](recipes/ports/fulltiltpinball) | 2026-12-09 | -- |
+| Ghostship | [ghostship](new_ports/ghostship) | 🟢 | [3.0.0](recipes/ports/ghostship) | 2026-11-18 | 2026-11-30 |
+| -- | [goldeneye](new_ports/goldeneye) | 🟢 | [v0.7.0](recipes/ports/goldeneye) | 2026-12-09 | -- |
+| -- | [gridrunner](new_ports/gridrunner) | 🟢 | [commit:5551a37](recipes/ports/gridrunner) | 2026-12-04 | -- |
+| Harmonist | [harmonist](new_ports/harmonist) | 🔵 | [v1.0.3](recipes/ports/harmonist) | 2026-08-07 | 2026-01-07 |
+| -- | [lancommander](new_ports/lancommander) | 🟢 | [v2.2.1](recipes/ports/lancommander) | 2026-12-05 | -- |
+| -- | [legoisland](new_ports/legoisland) | 🟢 | [continuous-2026-12-10](recipes/ports/legoisland) | 2026-12-10 | -- |
+| Lighthouse | [lighthouse](new_ports/lighthouse) | 🟢 | [1.2.2](recipes/ports/lighthouse) | 2026-10-30 | 2026-11-30 |
+| Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | 2026-11-15 |
+| Manic Miner | [manicminer](new_ports/manicminer) | 🔵 | [1.1.1](recipes/ports/manicminer) | 2026-03-01 | 2025-11-04 |
+| -- | [nookery](new_ports/nookery) | 🟢 | [v1.0.0](recipes/ports/nookery) | 2026-11-07 | -- |
+| -- | [onsyuri](new_ports/onsyuri) | 🟢 | [v0.7.7beta](recipes/ports/onsyuri) | 2026-11-24 | -- |
+| -- | [opencan](new_ports/opencan) | 🟢 | [v0.2.3](recipes/ports/opencan) | 2026-12-09 | -- |
+| -- | [opend2k](new_ports/opend2k) | 🟢 | [v0.0.5](recipes/ports/opend2k) | 2026-12-11 | -- |
+| Open Golf | [opengolf](new_ports/opengolf) | 🟢 | [v0.0.4](recipes/ports/opengolf) | 2026-11-08 | 2026-11-28 |
+| -- | [opensgolf](new_ports/opensgolf) | 🔵 | [v0.9.19](recipes/ports/opensgolf) | 2026-12-12 | -- |
+| -- | [openswos](new_ports/openswos) | 🔵 | [commit:7f12ac8](recipes/ports/openswos) | 2026-12-12 | -- |
+| -- | [opentennis](new_ports/opentennis) | 🟢 | [v2.3.0](recipes/ports/opentennis) | 2026-12-08 | -- |
+| -- | [paperboat](new_ports/paperboat) | 🟢 | [1.0.3](recipes/ports/paperboat) | 2026-11-17 | -- |
+| -- | [pikifen](new_ports/pikifen) | 🟢 | [1.1.1](recipes/ports/pikifen) | 2026-11-07 | -- |
+| -- | [rallychampionship](new_ports/rallychampionship) | 🟢 | [v1.1.0](recipes/ports/rallychampionship) | 2026-12-09 | -- |
+| -- | [rallymayhem](new_ports/rallymayhem) | 🟢 | [v1.3.0](recipes/ports/rallymayhem) | 2026-12-09 | -- |
+| -- | [recwars](new_ports/recwars) | 🟢 | [v0.1.5](recipes/ports/recwars) | 2026-11-02 | -- |
+| Shamogu | [shamogu](new_ports/shamogu) | 🔵 | [v1.6.0](recipes/ports/shamogu) | 2026-09-25 | 2026-08-21 |
+| Space Invaders Part 2 | [sip2](new_ports/sip2) | 🔵 | [commit:8ce398a](recipes/ports/sip2) | 2026-10-15 | 2026-03-17 |
+| Ship of Harkinian | [soh](new_ports/soh) | 🔵 | [9.3.2](recipes/ports/soh) | 2026-12-07 | 2026-11-30 |
+| Ship of Harkinian 2 | [soh2](new_ports/soh2) | 🟢 | [5.0.1](recipes/ports/soh2) | 2026-08-26 | 2026-11-30 |
+| SpaghettiKart | [spaghettikart](new_ports/spaghettikart) | 🟢 | [commit:ce0f935](recipes/ports/spaghettikart) | 2026-11-30 | 2026-11-30 |
+| Starship | [starship](new_ports/starship) | 🟢 | [v2.0.0](recipes/ports/starship) | 2026-10-28 | 2026-11-30 |
+| Stunt Car Racer | [stuntcarracer](new_ports/stuntcarracer) | 🔵 | [continuous-2026-02-25](recipes/ports/stuntcarracer) | 2026-02-25 | 2026-01-25 |
+| -- | [tbftss](new_ports/tbftss) | 🟢 | [v1.5.1](recipes/ports/tbftss) | 2026-12-05 | -- |
+| -- | [thelegendofedgar](new_ports/thelegendofedgar) | 🟢 | [1.38](recipes/ports/thelegendofedgar) | 2026-03-27 | -- |
 
-_Checked: 39 &nbsp; 🟢 OK: 30 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 39 &nbsp; 🟢 OK: 29 &nbsp; 🔵 Updates: 10 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
