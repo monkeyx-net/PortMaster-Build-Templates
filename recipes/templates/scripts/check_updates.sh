@@ -41,29 +41,57 @@ for cmd in jq curl wget sha256sum; do
     command -v "$cmd" &>/dev/null || { echo "Missing required tool: $cmd"; exit 1; }
 done
 
+# Local runs: use the gh CLI login so GitHub API calls get the authenticated limit
+# (5000/hour, not 60). CI passes GITHUB_TOKEN itself.
+if [[ -z "${GITHUB_TOKEN:-}" ]] && command -v gh &>/dev/null; then
+    GITHUB_TOKEN=$(gh auth token 2>/dev/null) || GITHUB_TOKEN=""
+fi
+[[ -n "${GITHUB_TOKEN:-}" ]] \
+    || echo "Note: no GITHUB_TOKEN or gh login -- GitHub API limited to 60 calls/hour"
+
 # ─── API helpers ─────────────────────────────────────────────────────────────
 
+# API GET (url, then extra curl args). Prints the body on 200 and nothing on 404 (no such
+# release); fails on anything else (rate limit, server error, timeout). Callers must treat a
+# failure as an error, not as "no release", or a rate-limited run moves tagged recipes to
+# branch commits.
+api_get() {
+    local url="$1" out code
+    shift
+    out=$(curl -s --max-time 30 "$@" -w '\n%{http_code}' "$url") || {
+        echo "         API error: no response from $url" >&2; return 1; }
+    code="${out##*$'\n'}"
+    case "$code" in
+        200) printf '%s\n' "${out%$'\n'*}" ;;
+        404) ;;
+        *)   echo "         API error: HTTP $code from $url" >&2; return 1 ;;
+    esac
+}
+
 # GitHub API GET. Unauthenticated calls get 60 an hour per IP, which shared CI runners use
-# up; the workflow passes GITHUB_TOKEN for the authenticated limit.
+# up; the workflow passes GITHUB_TOKEN for the authenticated limit (locally the gh login is
+# used, see above).
 gh_api() {
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        curl -sf --max-time 30 -H "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/$1"
+        api_get "https://api.github.com/$1" -H "Authorization: Bearer ${GITHUB_TOKEN}"
     else
-        curl -sf --max-time 30 "https://api.github.com/$1"
+        api_get "https://api.github.com/$1"
     fi
 }
 
-# Latest release tag for a GitHub repo, empty string if none.
+# Latest release tag for a GitHub repo, empty string if none; fails if the API call fails.
 gh_latest_release() {
-    gh_api "repos/$1/releases/latest" \
-        | jq -r '.tag_name // empty' 2>/dev/null || true
+    local json
+    json=$(gh_api "repos/$1/releases/latest") || return 1
+    jq -r '.tag_name // empty' <<< "$json" 2>/dev/null || true
 }
 
 # Highest plain version tag (1.2.3 / v1.2.3, no -rc or branch-like tags) for repos without
 # GitHub releases. The /tags API is sorted by name, not version, so list all tag refs.
 gh_highest_version_tag() {
-    gh_api "repos/$1/git/matching-refs/tags/" \
-        | jq -r '.[].ref | sub("^refs/tags/"; "")' 2>/dev/null \
+    local json
+    json=$(gh_api "repos/$1/git/matching-refs/tags/") || return 1
+    jq -r '.[].ref | sub("^refs/tags/"; "")' <<< "$json" 2>/dev/null \
         | grep -E '^v?[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1 || true
 }
 
@@ -78,20 +106,22 @@ gh_branch_sha() {
     git ls-remote "https://github.com/$1.git" "refs/heads/$2" 2>/dev/null | cut -f1 || true
 }
 
-# Full SHA of the HEAD commit on a Codeberg branch (Gitea API).
+# Full SHA of the HEAD commit on a Codeberg branch (Gitea API); fails if the API call fails.
 cb_branch_sha() {                            # args: owner repo branch
-    curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/branches/$3" \
-        | jq -r '.commit.id // empty' 2>/dev/null || true
+    local json
+    json=$(api_get "https://codeberg.org/api/v1/repos/$1/$2/branches/$3") || return 1
+    jq -r '.commit.id // empty' <<< "$json" 2>/dev/null || true
 }
 
-# Latest release tag for a Codeberg repo, empty string if none.
+# Latest release (else newest tag) for a Codeberg repo, empty string if none;
+# fails if an API call fails.
 cb_latest_release() {                        # args: owner repo
-    local tag
-    tag=$(curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/releases/latest" \
-        | jq -r '.tag_name // empty' 2>/dev/null) || tag=''
-    if [[ -z "$tag" || "$tag" == 'null' ]]; then
-        tag=$(curl -sf --max-time 30 "https://codeberg.org/api/v1/repos/$1/$2/tags?limit=1" \
-            | jq -r '.[0].name // empty' 2>/dev/null) || tag=''
+    local json tag
+    json=$(api_get "https://codeberg.org/api/v1/repos/$1/$2/releases/latest") || return 1
+    tag=$(jq -r '.tag_name // empty' <<< "$json" 2>/dev/null) || tag=''
+    if [[ -z "$tag" ]]; then
+        json=$(api_get "https://codeberg.org/api/v1/repos/$1/$2/tags?limit=1") || return 1
+        tag=$(jq -r '.[0].name // empty' <<< "$json" 2>/dev/null) || tag=''
     fi
     echo "$tag"
 }
@@ -170,9 +200,10 @@ check_port() {
     if [[ ! "$port_url" =~ ^https?:// ]]; then
         local repo="$port_url"
         local tag
-        tag=$(gh_latest_release "$repo")
-
-        if [[ -n "$tag" && "$tag" != "null" ]]; then
+        if ! tag=$(gh_latest_release "$repo"); then
+            # API failed (e.g. rate limit): don't take that as "no releases"
+            fetch_error=true
+        elif [[ -n "$tag" && "$tag" != "null" ]]; then
             upstream_version="$tag"
             upstream_url="https://github.com/${repo}/archive/refs/tags/${tag}.tar.gz"
             fetch "$upstream_url" "$tmpdir/source.tar.gz" \
@@ -214,16 +245,21 @@ check_port() {
 
         # Check if a newer release exists
         local latest_tag
-        latest_tag=$(gh_latest_release "$repo")
-        [[ -z "$latest_tag" || "$latest_tag" == "null" ]] \
-            && latest_tag=$(gh_highest_version_tag "$repo")
-        [[ -n "$latest_tag" ]] && upstream_version="$latest_tag"
+        if ! latest_tag=$(gh_latest_release "$repo"); then
+            fetch_error=true
+        elif [[ -z "$latest_tag" || "$latest_tag" == "null" ]] \
+            && ! latest_tag=$(gh_highest_version_tag "$repo"); then
+            fetch_error=true
+        fi
 
-        # Verify checksum against the URL that's actually stored (not the latest)
-        upstream_url="$port_url"
-        fetch "$port_url" "$tmpdir/source.$ext" || { fetch_error=true; }
-        [[ "$fetch_error" == false ]] \
-            && upstream_checksum=$(sha256sum "$tmpdir/source.$ext" | cut -d' ' -f1)
+        if [[ "$fetch_error" == false ]]; then
+            [[ -n "$latest_tag" ]] && upstream_version="$latest_tag"
+            # Verify checksum against the URL that's actually stored (not the latest)
+            upstream_url="$port_url"
+            fetch "$port_url" "$tmpdir/source.$ext" || { fetch_error=true; }
+            [[ "$fetch_error" == false ]] \
+                && upstream_checksum=$(sha256sum "$tmpdir/source.$ext" | cut -d' ' -f1)
+        fi
 
     # ── (3) Full GitHub branch URL ────────────────────────────────────────────
     # e.g. https://github.com/Owner/Repo/archive/refs/heads/main.zip
@@ -270,17 +306,18 @@ check_port() {
         local cb_ref="${BASH_REMATCH[3]}"
         local ext="${BASH_REMATCH[4]}"
 
-        local release
-        release=$(cb_latest_release "$cb_owner" "$cb_repo")
-        if [[ -n "$release" && "$release" != 'null' ]]; then
+        local release sha
+        if ! release=$(cb_latest_release "$cb_owner" "$cb_repo"); then
+            fetch_error=true
+        elif [[ -n "$release" && "$release" != 'null' ]]; then
             upstream_version="$release"
             upstream_url="https://codeberg.org/${cb_owner}/${cb_repo}/archive/${release}.${ext}"
             fetch "$upstream_url" "$tmpdir/source.$ext" || { fetch_error=true; }
             [[ "$fetch_error" == false ]] \
                 && upstream_checksum=$(sha256sum "$tmpdir/source.$ext" | cut -d' ' -f1)
+        elif ! sha=$(cb_branch_sha "$cb_owner" "$cb_repo" "$cb_ref"); then
+            fetch_error=true
         else
-            local sha
-            sha=$(cb_branch_sha "$cb_owner" "$cb_repo" "$cb_ref")
             [[ -n "$sha" ]] && upstream_version="commit:${sha:0:7}"
             upstream_url="https://codeberg.org/${cb_owner}/${cb_repo}/archive/${sha:-$cb_ref}.${ext}"
             fetch "$upstream_url" "$tmpdir/source.$ext" || { fetch_error=true; }
