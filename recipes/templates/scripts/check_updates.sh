@@ -124,6 +124,18 @@ pm_zip_download() {
     fi
 }
 
+# Keep the upstream source as an archive only (new_ports/<port>/source.<ext>):
+# replace any older archive and drop an expanded source/ folder.
+# fetch_source.sh extracts it when a build needs it.
+save_source_archive() {
+    local port_name="$1" tmpdir="$2"
+    compgen -G "$tmpdir/source.*" >/dev/null || return 0
+    mkdir -p "$DOWNLOADS_DIR/$port_name"
+    rm -rf "$DOWNLOADS_DIR/$port_name"/source.* "$DOWNLOADS_DIR/$port_name/source"
+    mv "$tmpdir"/source.* "$DOWNLOADS_DIR/$port_name/"
+    echo "         saved -> $DOWNLOADS_DIR/$port_name/$(basename "$DOWNLOADS_DIR/$port_name"/source.*)"
+}
+
 # ─── check one port ──────────────────────────────────────────────────────────
 check_port() {
     local port_name="$1"
@@ -337,13 +349,7 @@ check_port() {
         elif [[ "$checksum_unset" == true ]]; then
             printf   "         checksum: %s  (unset -- populate recipe)\n" "$upstream_checksum"
         fi
-        echo "Removing previous source for ${port_name}:-"
-        rm -rf "$DOWNLOADS_DIR/$port_name"/source.* "$DOWNLOADS_DIR/$port_name/source"
-        mkdir -p "$DOWNLOADS_DIR/$port_name/source"
-        mv "$tmpdir"/source.* "$DOWNLOADS_DIR/$port_name/" 2>/dev/null || true
-        echo "         saved -> $DOWNLOADS_DIR/$port_name/"
-        _archives=("$DOWNLOADS_DIR/$port_name"/source.*)
-        [[ -f "${_archives[0]}" ]] && bsdtar -xf "${_archives[0]}" -C "$DOWNLOADS_DIR/$port_name/source/" --strip-components=1
+        save_source_archive "$port_name" "$tmpdir"
         [[ -n "$port_zip" ]] && pm_zip_download "$port_zip" "$DOWNLOADS_DIR/$port_name"
         local today
         today=$(date '+%Y-%m-%d')
@@ -367,6 +373,11 @@ check_port() {
         if [[ -n "$upstream_url" && "$(jq -r '.source.port_download // empty' "$recipe")" != "$upstream_url" ]]; then
             jq --arg u "$upstream_url" '.source.port_download = $u' "$recipe" > "$recipe.tmp" && mv "$recipe.tmp" "$recipe"
         fi
+        # Unchanged upstream: keep the archive just downloaded if the port has none yet,
+        # and drop a source/ left expanded by fetch_source.sh or a local build.
+        compgen -G "$DOWNLOADS_DIR/$port_name/source.*" >/dev/null \
+            || save_source_archive "$port_name" "$tmpdir"
+        rm -rf "$DOWNLOADS_DIR/$port_name/source"
         REPORT_ROWS+=("${port_name}|OK|${upstream_version:-$stored_version}|${date_updated}|${port_url}|${port_zip}")
         OK=$((OK+1))
     fi
