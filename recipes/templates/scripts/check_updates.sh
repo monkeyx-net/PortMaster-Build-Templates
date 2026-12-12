@@ -385,6 +385,24 @@ check_port() {
 
 # ─── Markdown report ──────────────────────────────────────────────────────────
 
+# Version from the port's version.json in PortMaster-New (repo "main") or
+# PortMaster-MV-New ("multiverse"): ports/<port>/<folder>/version.json.
+# Prints nothing if the port has no version.json there.
+pm_version() {
+    local zip="$1" releases_json="$2" repo folder gh_repo
+    repo=$(jq -r --arg z "$zip" '.ports[$z].source.repo // empty' "$releases_json")
+    folder=$(jq -r --arg z "$zip" '.ports[$z].items[1] // empty | rtrimstr("/")' "$releases_json")
+    case "$repo" in
+        main)       gh_repo="PortsMaster/PortMaster-New" ;;
+        multiverse) gh_repo="PortsMaster-MV/PortMaster-MV-New" ;;
+        *)          return ;;
+    esac
+    [[ -n "$folder" ]] || return
+    curl -sf --max-time 15 \
+        "https://raw.githubusercontent.com/${gh_repo}/main/ports/${zip%.zip}/${folder}/version.json" \
+        | jq -r '.version // empty' 2>/dev/null || true
+}
+
 generate_report() {
     local readme="$CURRENT_DIR/README.md"
     [[ -f "$readme" ]] || return
@@ -405,15 +423,16 @@ generate_report() {
         echo ""
         echo "_Last checked: ${today}_"
         echo ""
-        echo "| Title | Port | Status | Version | Date Updated | PM Date Updated |"
-        echo "|-------|------|--------|---------|--------------|-----------------|"
+        echo "| Title | Port | Status | Version | Date Updated | PM Version | PM Date Updated |"
+        echo "|-------|------|--------|---------|--------------|------------|-----------------|"
         local n_ok=0 n_update=0
         for row in "${REPORT_ROWS[@]}"; do
             IFS='|' read -r r_name r_status r_version r_date r_url r_zip <<< "$row"
-            local r_title="" r_pm_date=""
+            local r_title="" r_pm_date="" r_pm_version=""
             if [[ -f "$releases_json" && -n "$r_zip" ]]; then
                 r_title=$(jq -r --arg z "$r_zip" '.ports[$z].attr.title // empty' "$releases_json")
                 r_pm_date=$(jq -r --arg z "$r_zip" '.ports[$z].source.date_updated // empty' "$releases_json")
+                [[ -n "$r_pm_date" ]] && r_pm_version=$(pm_version "$r_zip" "$releases_json")
             fi
             # Up to date with upstream, but newer than the version in PortMaster
             # (YYYY-MM-DD dates compare as strings): still needs submitting.
@@ -433,8 +452,9 @@ generate_report() {
             [[ -d "$DOWNLOADS_DIR/$r_name" ]] && r_port="[$r_name](new_ports/$r_name)"
             [[ -f "$RECIPES_DIR/$r_name/recipe.json" && -n "$r_version" ]] \
                 && r_ver="[$r_version](recipes/ports/$r_name)"
-            printf "| %s | %s | %s | %s | %s | %s |\n" \
-                "${r_title:---}" "$r_port" "$r_badge" "$r_ver" "${r_date:---}" "${r_pm_date:---}"
+            printf "| %s | %s | %s | %s | %s | %s | %s |\n" \
+                "${r_title:---}" "$r_port" "$r_badge" "$r_ver" "${r_date:---}" \
+                "${r_pm_version:---}" "${r_pm_date:---}"
         done
         echo ""
         echo "_Checked: $TOTAL &nbsp; 🟢 OK: $n_ok &nbsp; 🔵 Updates: $n_update &nbsp; 🔴 Errors: $ERRORS &nbsp; 🟡 Skipped: ${SKIPPED}_"
