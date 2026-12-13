@@ -77,9 +77,11 @@ apply endless-sky-ktx.patch "KtxFile.cpp" source/CMakeLists.txt
 apply endless-sky-portmaster.patch "SetReduceOnRead" source/image/ImageBuffer.h
 apply endless-sky-controls.patch "NavigateZones" source/Panel.h
 apply endless-sky-diagnostics.patch "RequestScreenshot" source/GameWindow.cpp
-# The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720
-sed -i '/minZoom = max(minZoom, 100);/d' source/Screen.cpp
-if grep -q 'minZoom = max(minZoom, 100);' source/Screen.cpp; then echo "Error: Screen.cpp not patched"; exit 1; fi
+# The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720.
+# The floor stays at 10%, not 0: a "zoom" preference is read before the window size is known,
+# and a zoom of 0 divides by zero.
+sed -i 's/minZoom = max(minZoom, 100);/minZoom = max(minZoom, 10);/' source/Screen.cpp
+grep -q 'minZoom = max(minZoom, 10);' source/Screen.cpp || { echo "Error: Screen.cpp not patched"; exit 1; }
 
 # GLEW is only used for desktop OpenGL, but upstream always looks for it
 sed -i 's/^if(NOT APPLE)$/if(NOT APPLE AND NOT ES_GLES)/' CMakeLists.txt
