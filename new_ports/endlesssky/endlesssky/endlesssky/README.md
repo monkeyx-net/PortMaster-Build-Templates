@@ -8,10 +8,14 @@ Image and sound credits are in `licenses/LICENSE.endless-sky-assets.txt`.
 
 Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 1024x768 and up; on smaller screens this build shrinks the interface to fit,
-so text is small at 640x480. The larger UI font (Preferences, "UI font size": 18)
-is on by default for conversations, descriptions and missions, and the interface
-zoom ("Main zoom factor") defaults to 150%, which the game lowers to what fits:
-100% at 1280x720, 150% at 1920x1080. Lower it in Preferences to see more of space.
+so text is small at 640x480.
+
+A launcher before the game sets the interface and text size, the flight view
+and the memory options, and shows the controls; the game starts by itself after
+5 seconds unless a button is pressed. The interface size defaults to 150%,
+which the game lowers to what fits (60% at 640x480, 100% at 1280x720, 150% at
+1920x1080), and the text size to large (18 px, for conversations, descriptions
+and missions). All of these are also in the game's Preferences.
 
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
 which takes a few minutes.
@@ -50,6 +54,7 @@ Plugins go in `conf/plugins/`. Plugin images in AVIF format are not supported.
 | L3 | Map |
 | R3 | Player info |
 | Start | Menu |
+| Select | Hotkey (hold) |
 | Select + A | Board |
 | Select + B | Hail |
 | Select + X | Select secondary |
