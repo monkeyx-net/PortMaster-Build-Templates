@@ -34,9 +34,11 @@ fi
 # Saves, pilots, plugins and preferences go to conf/ (-c)
 mkdir -p "$GAMEDIR/conf"
 PREFS="$GAMEDIR/conf/preferences.txt"
-# Defaults: fullscreen; land/star/planet images loaded only when needed (less RAM on 1 GB devices)
+# Defaults: fullscreen; land/star/planet images loaded only when needed (less RAM on 1 GB devices);
+# the larger (18 px) text in conversations and descriptions, as the UI is shrunk to fit small screens
 grep -q '^fullscreen' "$PREFS" 2>/dev/null || echo 'fullscreen 1' >> "$PREFS"
 grep -q '^"Defer loading images"' "$PREFS" || echo '"Defer loading images" 1' >> "$PREFS"
+grep -q '^"font size"' "$PREFS" || echo '"font size" 1' >> "$PREFS"
 
 # Gamepad to keyboard and mouse: Endless Sky has no controller support
 $GPTOKEYB "endless-sky.${DEVICE_ARCH}" -c "$GAMEDIR/endless-sky.gptk" &

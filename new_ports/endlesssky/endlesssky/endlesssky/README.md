@@ -8,7 +8,8 @@ Image and sound credits are in `licenses/LICENSE.endless-sky-assets.txt`.
 
 Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 1024x768 and up; on smaller screens this build shrinks the interface to fit,
-so text is small at 640x480.
+so text is small at 640x480. The larger UI font (Preferences, "UI font size": 18)
+is on by default for conversations, descriptions and missions.
 
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
 which takes a few minutes.
