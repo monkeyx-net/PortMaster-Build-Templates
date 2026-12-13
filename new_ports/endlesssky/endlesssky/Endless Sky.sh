@@ -23,6 +23,8 @@ cd "$GAMEDIR"
 
 $ESUDO chmod +x "$GAMEDIR/endless-sky.${DEVICE_ARCH}"
 
+# libs.aarch64 has libtheoradec for Love2D (the extractor and the launcher), which AmberELEC lacks
+export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
 source $controlfolder/runtimes/"love_11.5"/love.txt
 
 # Extract the game files (assets<N>.tar.gz) on first run and after an update
