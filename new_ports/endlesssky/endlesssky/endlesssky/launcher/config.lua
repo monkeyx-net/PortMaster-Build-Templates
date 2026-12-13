@@ -3,6 +3,11 @@
 
 LAUNCHER_AUTOSTART = 5
 
+-- The largest interface size the game allows on this screen: it must fit 1000x720 logical pixels,
+-- in steps of 10% (60% at 640x480, 70% at 720x720, 100% at 1280x720, 150% at 1920x1080)
+local w, h = love.window.getDesktopDimensions()
+local maxZoom = math.floor(math.min(100 * w / 1000, 100 * h / 720) / 10) * 10
+
 local config = {
     title = "Endless Sky",
     subtitle = "Space exploration, trading and combat",
@@ -10,7 +15,9 @@ local config = {
     items = {
         { id = "zoom", label = "Interface size", kind = "choice",
           choices = { { 100, "100%" }, { 120, "120%" }, { 150, "150%" }, { 200, "200%" } },
-          help = "Capped to what fits: 60% at 640x480, 100% at 1280x720, 150% at 1080p." },
+          help = "Largest that fits this screen: " .. maxZoom .. "%.",
+          -- below 110% no choice changes anything: the game uses maxZoom
+          visible = function() return maxZoom > 100 end },
         { id = "font size", label = "Text size", kind = "choice",
           choices = { { 0, "Small (14 px)" }, { 1, "Large (18 px)" } },
           help = "Conversations, descriptions and missions." },
@@ -47,11 +54,23 @@ function config.load(path)
         end
         f:close()
     end
-    -- Keep a zoom set in the game's Preferences (e.g. 130%) instead of falling back to the first choice
+    -- Only the sizes that fit this screen (the game would lower a larger one to maxZoom)
     local zoom = config.items[1]
+    for i = #zoom.choices, 2, -1 do
+        if zoom.choices[i][1] > maxZoom then table.remove(zoom.choices, i) end
+    end
+    if maxZoom > 100 and zoom.choices[#zoom.choices][1] < maxZoom then
+        zoom.choices[#zoom.choices + 1] = { maxZoom, maxZoom .. "%" }
+    end
+    if maxZoom > 100 and v.zoom > maxZoom then v.zoom = maxZoom end
+    -- Keep a zoom set in the game's Preferences (e.g. 130%) instead of falling back to the first choice
     local known = false
     for _, c in ipairs(zoom.choices) do known = known or c[1] == v.zoom end
-    if not known then table.insert(zoom.choices, 1, { v.zoom, v.zoom .. "%" }) end
+    if not known then
+        local i = 1
+        while zoom.choices[i] and zoom.choices[i][1] < v.zoom do i = i + 1 end
+        table.insert(zoom.choices, i, { v.zoom, v.zoom .. "%" })
+    end
     return v
 end
 
