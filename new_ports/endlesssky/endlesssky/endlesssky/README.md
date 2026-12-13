@@ -17,6 +17,9 @@ which the game lowers to what fits (60% at 640x480, 100% at 1280x720, 150% at
 1920x1080), and the text size to large (18 px, for conversations, descriptions
 and missions). All of these are also in the game's Preferences.
 
+The "Readable text" plugin (on by default; Preferences, Plugins) draws the
+interface font 10% larger and the grey text brighter.
+
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
 which takes a few minutes.
 

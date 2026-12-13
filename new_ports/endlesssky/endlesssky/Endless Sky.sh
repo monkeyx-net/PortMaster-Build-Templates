@@ -29,7 +29,7 @@ source $controlfolder/runtimes/"love_11.5"/love.txt
 
 # Extract the game files (assets<N>.tar.gz) on first run and after an update
 if compgen -G "assets*.tar.gz" > /dev/null || [[ ! -d data ]]; then
-  $ESUDO rm -rf data images sounds shaders
+  $ESUDO rm -rf data images sounds shaders plugins
   $LOVE_RUN "$GAMEDIR/extract" assets*.tar.gz || exit 1
   $ESUDO rm -f assets*.tar.gz
 fi

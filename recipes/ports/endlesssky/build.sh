@@ -152,6 +152,29 @@ while IFS= read -r f; do
   fallback=$((fallback + 1))
 done < <(cd images && find . -type f | sed 's|^\./||')
 echo "images: $(find "${ASSETS}/images" -name '*.ktx' | wc -l) .ktx, ${fallback} upstream files without a .ktx"
+
+# Plugin "Readable text" for small screens (the UI is drawn at 60% on 640x480): each glyph of the
+# two UI fonts enlarged to 110% about its baseline in a wider cell (the game measures glyph widths
+# from the image, so text wraps by the new size), and brighter grey text colours.
+READABLE="${ASSETS}/plugins/readable"
+mkdir -p "${READABLE}/data" "${READABLE}/images/font"
+printf '%s\n' 'name "Readable text"' \
+  'about "Larger UI font and brighter grey text for small handheld screens (PortMaster port)."' \
+  > "${READABLE}/plugin.txt"
+printf '%s\n' 'color "bright" .88 .88 .88 0.' 'color "medium" .65 .65 .65 0.' 'color "dim" .42 .42 .42 0.' \
+  > "${READABLE}/data/colors.txt"
+for font in images/font/ubuntu14r.png images/font/ubuntu18r.png; do
+  fw=$(identify -format '%w' "$font") fh=$(identify -format '%h' "$font")
+  cw=$((fw / 98)) ncw=$(((fw / 98 * 110 + 99) / 100))
+  # baseline: the bottom of "x"
+  base=$(convert "$font" -crop "${cw}x${fh}+$((cw * 88))+0" +repage -alpha extract -trim -format '%[fx:page.y+h]' info:)
+  args=()
+  for i in $(seq 0 97); do
+    args+=( '(' "$font" -crop "${cw}x${fh}+$((i * cw))+0" +repage -resize 110% ')' \
+      -geometry "+$((i * ncw))$(printf '%+d' $(((base * 100 - base * 110 - 50) / 100)))" -composite )
+  done
+  convert -size "$((ncw * 98))x${fh}" xc:none "${args[@]}" "PNG32:${READABLE}/${font}"
+done
 cd "${ASSETS}"
 
 # Game files (thousands of small files install slowly from the zip) go in archives that the launcher
@@ -164,7 +187,7 @@ pack() {
     | gzip -9n > "${SRC}/dist/assets${part}.tar.gz"
   part=$((part + 1)) size=0 list=()
 }
-for d in data shaders sounds images/*; do
+for d in data shaders sounds plugins images/*; do
   s=$(du -sm "$d" | cut -f1)
   (( size + s > 90 && ${#list[@]} )) && pack
   list+=("$d") size=$((size + s))
