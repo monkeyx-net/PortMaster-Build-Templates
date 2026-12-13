@@ -11,7 +11,7 @@ Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
 so text is small at 640x480. The larger UI font (Preferences, "UI font size": 18)
 is on by default for conversations, descriptions and missions, and the interface
 zoom ("Main zoom factor") defaults to 150%, which the game lowers to what fits:
-120% at 1280x720, 150% at 1920x1080. Lower it in Preferences to see more of space.
+100% at 1280x720, 150% at 1920x1080. Lower it in Preferences to see more of space.
 
 The game files ship as `assets*.tar.gz` and are extracted on the first run,
 which takes a few minutes.

@@ -82,6 +82,10 @@ apply endless-sky-diagnostics.patch "RequestScreenshot" source/GameWindow.cpp
 # and a zoom of 0 divides by zero.
 sed -i 's/minZoom = max(minZoom, 100);/minZoom = max(minZoom, 10);/' source/Screen.cpp
 grep -q 'minZoom = max(minZoom, 10);' source/Screen.cpp || { echo "Error: Screen.cpp not patched"; exit 1; }
+# The landed planet screen needs ~640 logical pixels of height, not the 500 upstream checks: keep
+# 720, so a larger zoom (the launcher's 150% default) is capped at 100% on 1280x720, 150% on 1080p
+sed -i 's/static const int MIN_HEIGHT = 500;/static const int MIN_HEIGHT = 720;/' source/Screen.cpp
+grep -q 'MIN_HEIGHT = 720;' source/Screen.cpp || { echo "Error: Screen.cpp MIN_HEIGHT not patched"; exit 1; }
 
 # GLEW is only used for desktop OpenGL, but upstream always looks for it
 sed -i 's/^if(NOT APPLE)$/if(NOT APPLE AND NOT ES_GLES)/' CMakeLists.txt
