@@ -27,7 +27,6 @@ chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 # The game keeps disc.pack (the imported disc), settings.txt, mods/ and saves in its own folder.
 # First start: import the user's ISO from baseiso/ (there is no file picker on these systems).
 if [ ! -f "$GAMEDIR/disc.pack" ]; then
-  mkdir -p "$GAMEDIR/baseiso"
   iso=$(ls "$GAMEDIR"/baseiso/*.[iI][sS][oO] 2>/dev/null | head -n 1)
   if [ -z "$iso" ]; then
     pm_message "Put your Hot Shots Tennis disc image (.iso) in ports/opentennis/baseiso/ and start OpenTennis again."
