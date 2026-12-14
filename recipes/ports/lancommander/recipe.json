@@ -3,13 +3,13 @@
   "name": "lancommander.zip",
   "port_json": "new_ports/lancommander/lancommander/lancommander/port.json",
   "source": {
-    "date_updated": "2026-12-05",
+    "date_updated": "2026-12-14",
     "port_exe": "lancommander",
     "port_build": "none",
-    "port_checksum": "a5cc9b36ef005b8ee0452bc88b57d21d5125e9f326cfebbc4b81b12dcbde729f",
+    "port_checksum": "732a81349be1d893f0364aac722173577b3268a11d18d73be4b7f3166e617f7a",
     "port_url": "LANCommander/LANCommander",
-    "port_download": "https://github.com/LANCommander/LANCommander/archive/refs/tags/v2.2.1.tar.gz",
-    "port_version": "v2.2.1"
+    "port_download": "https://github.com/LANCommander/LANCommander/archive/refs/tags/v2.2.2.tar.gz",
+    "port_version": "v2.2.2"
   },
   "includes": [
     "launcher/osk.lua"
