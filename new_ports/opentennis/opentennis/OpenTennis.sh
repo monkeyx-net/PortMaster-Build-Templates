@@ -59,8 +59,6 @@ fi
 
 # Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
 export WGPU_BACKEND=gl
-# Linked shader programs kept between runs (the GL drivers keep none): only the first run compiles them
-export WGPU_GL_PROGRAM_CACHE="$GAMEDIR/cache/gl"
 # WebGL2 limits under a compositor too (ROCKNIX sway): Mali GL ES has no vertex storage buffers for Bevy's full path
 # (the framebuffer/KMS path already uses them)
 export HST_WEBGL2=1

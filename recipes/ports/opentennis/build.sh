@@ -35,80 +35,33 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 export PATH="${CARGO_HOME}/bin:${PATH}"
 
-RECIPE_DIR="/workspace/recipes/ports/${PORT_FOLDER}"
 cd "new_ports/${PORT_FOLDER}/source"
 
-# Read the pads through the CFW's libSDL2 (its mappings are written for it) instead of a static SDL3.
-patch -p1 --forward < "${RECIPE_DIR}/sdl2-pads.patch"
-# Draw through KMS/GBM with DRM page flips on CFWs with no display server whose GPU driver
-# can't draw to /dev/fb0 (ArkOS, AmberELEC, ...); upstream only does the Mali fbdev blob. Also keeps the launcher's
-# HST_ variables (HST_KMS, HST_PREWARM, HST_WEBGL2), which a ship build otherwise clears at startup (main.rs dev_env).
-patch -p1 --forward < "${RECIPE_DIR}/kms-display.patch"
-# Under a Wayland compositor (ROCKNIX's sway) with the Mali blob, whose EGL is 1.4: wgpu only takes Wayland through
-# EGL 1.5 and wants NATIVE_RENDERABLE configs, so it found no adapter ("Unable to find a GPU")
-patch -p1 --forward < "${RECIPE_DIR}/mali-wayland.patch"
-# The audio period comes from AUDIO_FRAMES (the launcher's); upstream's fixed 512 frames kill ALSA on AmberELEC.
-patch -p1 --forward < "${RECIPE_DIR}/audio-frames.patch"
-# Fewer bind groups made per frame (CPU-bound on RK3326): mesh bind groups reused while their buffers are the same
-# (426 a frame were made again), and the clouds' materials only changed when their colour does (52 a frame).
-patch -p1 --forward < "${RECIPE_DIR}/bind-groups.patch"
-# With shadows off, bevy still makes a 1024² x6 point-light cube (the game has no point lights) and a 2048² x2 sun
-# map: ~56 MiB of depth textures, system RAM on Mali. Made 1x1 while nothing casts into them.
-patch -p1 --forward < "${RECIPE_DIR}/shadow-maps.patch"
-# The loading screen waits for render frames under 100 ms or 600 frames (10 s at 60 fps, 90 s at RK3326's 7 fps):
-# also down after 10 s of real time.
-patch -p1 --forward < "${RECIPE_DIR}/loading-screen.patch"
-# The European disc's 50 Hz shot tables are re-solved for 60 Hz at every match start (minutes on RK3326):
-# kept in cache/traj60/ so each character pays it once.
-patch -p1 --forward < "${RECIPE_DIR}/traj-cache.patch"
-# HST_FPS log: the game's memory and the system's available memory every 5 s and per match-loading step (1 GB devices
-# run out of memory while a match loads).
-patch -p1 --forward < "${RECIPE_DIR}/memory-log.patch"
-# 1 GB devices run out of memory while a match loads (RGB30 on ArkOS: ~400 MB free beside EmulationStation and
-# fluidsynth): menu and result art redrawn at 2x the disc's instead of 4x (still sharp at 4K; the match's art step
-# took +46 MB, now +8 MB), and freed memory handed back to the system at each menu/match switch.
-patch -p1 --forward < "${RECIPE_DIR}/low-memory.patch"
-# Render thread CPU-bound in the Mali driver (~0.13 ms per draw on RK3566): effect parts hidden with their effect
-# instead of drawn shrunk to a point (~60 draws), and with Court Life off a third of the 48 clouds (64 fewer draws).
-patch -p1 --forward < "${RECIPE_DIR}/fewer-draws.patch"
-# The window's composite skips the HUD's sRGB encode where there is no HUD (most of the screen). HST_LITE_POST=1 (for
-# testing; ~2 ms of render time on RK3326, no fps gain) drops the frame persistence/sun glare pass and the bars' glow.
-patch -p1 --forward < "${RECIPE_DIR}/post-filters.patch"
-# Linked GL programs kept in the folder WGPU_GL_PROGRAM_CACHE names (the launcher's cache/gl/) and loaded with
-# glProgramBinary on later runs: the Mali blob has no shader cache, so each pipeline compiled anew (~1 s on a G31),
-# which froze the first match of every launch for ~20 s.
-patch -p1 --forward < "${RECIPE_DIR}/gl-program-cache.patch"
+# The PortMaster patches this recipe carried (system SDL2 pads, KMS, GL program cache, memory, draws...) are upstream
+# in v2.5.1; the pads come from the CFW's SDL2 with port_build's system-sdl2 feature. What is left:
+# - a ship build clears HST_ variables at startup (main.rs dev_env): keep the launcher's HST_PREWARM and HST_WEBGL2
+sed -i 's/^    const KEEP: \[&str; 4\] = \["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV"\];$/    const KEEP: [\&str; 6] = ["HST_FPS", "HST_TRACE", "HST_TEXTURE_RELOAD", "HST_FBDEV", "HST_PREWARM", "HST_WEBGL2"];/' crates/hst/src/main.rs
+grep -q '"HST_PREWARM", "HST_WEBGL2"\];$' crates/hst/src/main.rs || { echo "Error: dev_env patch did not apply"; exit 1; }
+# - KMS also where /dev/fb0 exists: ArkOS and AmberELEC have one their GPU driver can't draw to ("Failed to create
+#   wgpu surface"); upstream only tries KMS without one. The probe still falls back to fbdev without a KMS screen (muOS).
+sed -i 's/^    let kms = if std::path::Path::new(FB).exists() { None } else { crate::kms::open() };$/    let kms = crate::kms::open();/' crates/hst-base/src/fbdev.rs
+grep -q '^    let kms = crate::kms::open();$' crates/hst-base/src/fbdev.rs || { echo "Error: KMS patch did not apply"; exit 1; }
 
-# Bevy features the game never uses (its own glTF reader, Linear/None tonemapping on every camera, its own font and
-# audio decoder): no glTF loader, scenes, animation, gizmos, anti-aliasing, tonemapping/SMAA LUTs, ktx2/zstd,
-# sysinfo, default font, vorbis, mesh/sprite picking or HDR images; fewer plugins and LUT uploads at startup.
-perl -0pi -e 's/(bevy = \{ version = "0\.20\.1", default-features = false, features = \[).*?(\] \})/$1
-    "async_executor", "bevy_asset", "bevy_log", "bevy_state", "reflect_auto_register", "std", "bevy_winit",
-    "bevy_clipboard", "multi_threaded", "webgl2", "x11", "wayland", "custom_cursor", "bevy_render",
-    "bevy_core_pipeline", "bevy_post_process", "bevy_pbr", "bevy_light", "bevy_mikktspace", "morph", "bevy_camera",
-    "bevy_color", "bevy_image", "bevy_mesh", "bevy_shader", "bevy_material", "bevy_text", "bevy_window", "png",
-    "bevy_sprite", "bevy_sprite_render", "bevy_ui", "bevy_ui_render", "bevy_input_focus", "bevy_ui_widgets",
-    "bevy_picking", "ui_picking", "bevy_audio", "gamepad",
-$2/s' Cargo.toml
-grep -q '"ui_picking", "bevy_audio", "gamepad",' Cargo.toml || { echo "Error: bevy features patch did not apply"; exit 1; }
+# No built-in font: the game draws its own (upstream trimmed the other Bevy features the game never uses)
+sed -i 's/"default_font", //' Cargo.toml
+grep -q '"default_font"' Cargo.toml && { echo "Error: bevy features patch did not apply"; exit 1; }
 # Only wgpu's GL ES backend is used (the launcher sets WGPU_BACKEND=gl): leave Vulkan out
 sed -i '/^\[dependencies.wgpu\]/,/^$/{/^ *"vulkan",$/d}' third_party/bevy_render/Cargo.toml
 sed -i 's|^wgpu = { version = "30", features = \["gles"\] }$|wgpu = { version = "30", default-features = false, features = ["gles", "wgsl"] }|' crates/hst-base/Cargo.toml
 grep -q 'features = \["gles", "wgsl"\]' crates/hst-base/Cargo.toml \
   && ! sed -n '/^\[dependencies.wgpu\]/,/^$/p' third_party/bevy_render/Cargo.toml | grep -q '"vulkan"' \
   || { echo "Error: wgpu gles-only patch did not apply"; exit 1; }
-# Upstream's phone memory limits, also on ARM Linux handhelds: the menus' letter sheet at half scale (its baked
-# letters-k2 sheet: ~12 MB of GPU memory with its levels instead of ~50; low-memory.patch now picks it on every
-# PortMaster device) and texture-pack/mod textures capped at 512 px.
-sed -i 's/cfg!(any(target_os = "ios", target_os = "android"))/cfg!(any(target_os = "ios", target_os = "android", all(target_os = "linux", target_arch = "aarch64")))/' crates/hst-base/src/textures.rs
-[[ $(grep -c 'all(target_os = "linux", target_arch = "aarch64")))' crates/hst-base/src/textures.rs) == 2 ]] \
-  || { echo "Error: low memory patch did not apply"; exit 1; }
-# Fewer character-select previews kept loaded (48 PNGs of 384x480 + 6 models allowed, ~35 MB)
-sed -i 's/^const KEEP_MODELS: usize = 6;/const KEEP_MODELS: usize = 3;/; s/^const KEEP_PNGS: usize = 48;/const KEEP_PNGS: usize = 12;/' crates/hst/src/play/main_menu/previews.rs
-[[ $(grep -cE '^const KEEP_(MODELS|PNGS): usize = (3|12);' crates/hst/src/play/main_menu/previews.rs) == 2 ]] \
-  || { echo "Error: preview cache patch did not apply"; exit 1; }
-# The dropped features leave crates (bevy_gltf, ktx2, ogg/lewton, ruzstd, sysinfo) that Cargo.lock still lists, which
-# --locked rejects: let cargo prune them first (it only removes entries, no version changes).
+# Upstream's phone cap on texture-pack/mod textures (512 px), also on ARM Linux handhelds. Devices under 1.5 GB of RAM
+# already get upstream's other low-memory limits (half-scale menu art and letters, fewer select-screen previews).
+sed -i 's/None => cfg!(any(target_os = "ios", target_os = "android")).then_some(512),/None => cfg!(any(target_os = "ios", target_os = "android", all(target_os = "linux", target_arch = "aarch64"))).then_some(512),/' crates/hst-base/src/textures.rs
+grep -q 'target_arch = "aarch64"))).then_some(512),' crates/hst-base/src/textures.rs || { echo "Error: texture cap patch did not apply"; exit 1; }
+# The dropped features leave crates (Vulkan's ash, the default font) that Cargo.lock still lists, which --locked
+# rejects: let cargo prune them first (it only removes entries, no version changes).
 cargo metadata --format-version 1 > /dev/null
 
 # GitHub rejects files over 100 MB and the default release binary is ~140 MB: link-time
