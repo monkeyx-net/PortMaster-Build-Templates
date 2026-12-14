@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./OpenTennis.sh</path>
+    <name>OpenTennis</name>
+    <desc>A fan remaster of Hot Shots Tennis (PS2, 2007) in Rust and Bevy, with the original's AI, physics, shots and timing, online play and character mods. Plays from your own disc image.</desc>
+    <releasedate>20261016T000000</releasedate>
+    <developer>FIZL0</developer>
+    <publisher>FIZL0</publisher>
+    <genre>Sports</genre>
+    <image>./opentennis/cover.png</image>
+  </game>
+</gameList>

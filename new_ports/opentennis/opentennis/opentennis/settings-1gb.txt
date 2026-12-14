@@ -1,0 +1,18 @@
+# First-run graphics for 1 GB devices (OpenTennis.sh copies this to settings.txt when there is none):
+# the Potato preset with full character meshes (Mesh 25% saves no memory: every mesh keeps its full copy for
+# the detail levels anyway, and reducing them costs CPU at each load), a 30 fps limit, and no texture packs
+# (a pack keeps the disc's texture in memory beside its own); Auto off so it doesn't step back to 60 fps and 25% scale.
+frame_limit = 30
+vsync = on
+render_scale = 50
+shadows = off
+anti_aliasing = off
+original = off
+fewer_shadows = on
+cull = on
+mesh = 100
+character_shading = off
+court_life = off
+auto_graphics = off
+upscaled_textures = off
+upscaled_downloads = off
