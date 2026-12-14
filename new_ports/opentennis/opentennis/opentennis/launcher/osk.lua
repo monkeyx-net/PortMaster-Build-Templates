@@ -126,7 +126,8 @@ function osk:textinput(t)
     for ch in t:gmatch(".") do self:_accept(ch) end
 end
 
-function osk:draw(fonts, colors, vprint)
+-- hints(text, y, h), if given, draws the button hints (e.g. as button shapes) instead of plain text
+function osk:draw(fonts, colors, vprint, hints)
     local W = 640
     love.graphics.setColor(colors.panel)
     love.graphics.rectangle("fill", 40, 40, W - 80, 400, 12, 12)
@@ -170,7 +171,7 @@ function osk:draw(fonts, colors, vprint)
     elseif self.kind == "nick" then
         hint = "A type   B delete   Y shift   Start done   Select cancel"
     end
-    vprint(hint, fonts.small, 40, 412, W - 80, "center")
+    if hints then hints(hint, 404, 30) else vprint(hint, fonts.small, 40, 412, W - 80, "center") end
 end
 
 return osk
