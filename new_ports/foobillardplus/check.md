@@ -1,18 +1,15 @@
 # check_port: foobillardplus
 
-`check_port.sh foobillardplus --test` on 2026-12-15 22:56, commit d942ac898.
+`check_port.sh foobillardplus --fix --fix-license` on 2026-12-15 23:24, commit a0031c8.
 
-**Result: dry run, changes: none; 1 error(s) left, 6 warning(s)**
-
-## Errors
-
-- gameinfo.xml \<image> ./foobillardplus/cover.png does not exist
+**Result: ok, 1 warning(s)**
 
 ## Warnings
 
-- no aarch64 binaries in new_ports/foobillardplus/foobillardplus/foobillardplus (not built yet?)
-- no screenshot.png (make_images.sh creates a placeholder)
-- no cover.png (make_images.sh creates a placeholder)
-- pmcheck files.missing (WARN): Missing screenshot.png (next to the .sh or in the game folder).
-- pmcheck gameinfo.image (ERROR): foobillardplus/gameinfo.xml: \<image> points to cover.png, but the package has no cover.png next to the .sh or in the game folder. Fix: Add cover.png, or use \<image>./foobillardplus/screenshot.png\</image>.
-- pmcheck images.no-cover (INFO): No cover.png; the screenshot is used in its place. Fix: Make one with https://portmaster.games/tools/cover-generator/
+- pmcheck structure.too-many-files (WARN): 235 files in the package (limit 100). Pack the bulk data into a .tar.gz extracted on first launch. Largest folders by file count: data. Fix: Leave the binary, the library folder (libs.aarch64/, libs/), licenses/ and the control .ini outside the archive.
+
+## Fixed by --fix
+
+- set attr.min_glibc from "" to "2.29" (foobillardplus.aarch64 needs GLIBC_2.29)
+- shrink screenshot.png from 323 to 86 kB (128 colours)
+- shrink cover.png from 323 to 86 kB (128 colours)
