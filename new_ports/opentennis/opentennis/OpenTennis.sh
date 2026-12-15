@@ -56,8 +56,6 @@ fi
 # with no GL shader cache: 35 s+ per launch); they compile as the match first needs them
 [ "${DEVICE_RAM:-2}" -le 1 ] && export HST_PREWARM=0
 
-# Mali GPUs need wgpu's GL ES backend; the game reads the pad itself through SDL.
-export WGPU_BACKEND=gl
 # WebGL2 limits under a compositor too (ROCKNIX sway): Mali GL ES has no vertex storage buffers for Bevy's full path
 # (the framebuffer/KMS path already uses them)
 export HST_WEBGL2=1
@@ -65,8 +63,6 @@ export HST_WEBGL2=1
 export MALLOC_ARENA_MAX=2
 # ~43 ms audio periods: at upstream's 512 frames ALSA underruns on slow handhelds and AmberELEC's can't recover
 export AUDIO_FRAMES=2048
-# Without a udev daemon SDL finds no pads unless it scans /dev/input itself.
-[ -e /run/udev/control ] || export SDL_JOYSTICK_DISABLE_UDEV=1
 
 # gptokeyb only provides the hotkey exit: no key mapping, the game reads the pad.
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" &
