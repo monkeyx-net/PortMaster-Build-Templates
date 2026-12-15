@@ -1,0 +1,21 @@
+{
+  "recipe_version": 1,
+  "name": "foobillardplus.zip",
+  "port_json": "new_ports/foobillardplus/foobillardplus/foobillardplus/port.json",
+  "source": {
+    "date_updated": "2026-12-15",
+    "port_exe": "foobillardplus",
+    "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
+    "port_checksum": "0955a937b7891de8ecce1bb5ac8d345020a71fb1336c3776db76ea4b067436bf",
+    "port_url": "https://github.com/monkeyx-net/foobillardplus/tree/claude/portmaster",
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/8438e7ceb21f788e706e78601393c1855c56ecaa.zip",
+    "port_version": "commit:8438e7c"
+  },
+  "screenshot": {
+    "delay": 8
+  },
+  "test": {
+    "delay": 15,
+    "keys": "a 3 start"
+  }
+}

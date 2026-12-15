@@ -263,7 +263,7 @@ check_port() {
 
     # ── (3) Full GitHub branch URL ────────────────────────────────────────────
     # e.g. https://github.com/Owner/Repo/archive/refs/heads/main.zip
-    elif [[ "$port_url" =~ ^https://github\.com/([^/]+/[^/]+)/archive/refs/heads/([^/]+)\.(zip|tar\.gz)$ ]]; then
+    elif [[ "$port_url" =~ ^https://github\.com/([^/]+/[^/]+)/archive/refs/heads/(.+)\.(zip|tar\.gz)$ ]]; then
         local repo="${BASH_REMATCH[1]}"
         local branch="${BASH_REMATCH[2]}"
         local ext="${BASH_REMATCH[3]}"
@@ -282,7 +282,7 @@ check_port() {
 
     # ── (4) GitHub tree/branch web URL ───────────────────────────────────────
     # e.g. https://github.com/Owner/Repo/tree/branch-name
-    elif [[ "$port_url" =~ ^https://github\.com/([^/]+/[^/]+)/tree/([^/]+)$ ]]; then
+    elif [[ "$port_url" =~ ^https://github\.com/([^/]+/[^/]+)/tree/(.+)$ ]]; then
         local repo="${BASH_REMATCH[1]}"
         local branch="${BASH_REMATCH[2]}"
 
