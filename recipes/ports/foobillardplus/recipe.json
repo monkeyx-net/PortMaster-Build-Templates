@@ -6,12 +6,15 @@
     "date_updated": "2026-12-16",
     "port_exe": "foobillardplus",
     "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
-    "port_checksum": "a96998f665a3da12e952adf445930b444145ec341e72a498e2d357e7df2dcccc",
+    "port_checksum": "0a70ce2c7336a30efe63656dc0351eca54d0a1d8ab29bea1c12dde11cd669a48",
     "port_url": "https://github.com/monkeyx-net/foobillardplus/tree/portmaster",
-    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/6f158a3563580d13e2d76669197257ebe6a50194.zip",
-    "port_version": "commit:6f158a3"
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/117f9b845794572b31b12ce4868acea63d9180f0.zip",
+    "port_version": "commit:117f9b8"
   },
   "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua",
     "extract/main.lua",
     "extract/conf.lua"
   ],
@@ -21,5 +24,6 @@
   "test": {
     "delay": 15,
     "keys": "a 3 start"
-  }
+  },
+  "controls": "launcher/controls.png"
 }

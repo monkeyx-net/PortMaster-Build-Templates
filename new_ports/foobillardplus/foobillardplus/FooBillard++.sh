@@ -25,12 +25,20 @@ cd $GAMEDIR
 chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 
 # Game data ships as assets.tar.gz; extract on first run and after an update
+source $controlfolder/runtimes/"love_11.5"/love.txt
+export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
 if [[ -f assets.tar.gz || ! -d data ]]; then
   $ESUDO rm -rf data
-  source $controlfolder/runtimes/"love_11.5"/love.txt
-  export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
   $LOVE_RUN "$GAMEDIR/extract" assets.tar.gz || exit 1
   $ESUDO rm -f assets.tar.gz
+fi
+
+# Launcher (Love2D): the controls image, Play
+rm -f "$GAMEDIR/launch.cfg"
+$LOVE_RUN "$GAMEDIR/launcher" "$GAMEDIR/conf/.foobillardrc" "$GAMEDIR/launch.cfg"
+if ! grep -qx "LAUNCHER_PLAY=1" "$GAMEDIR/launch.cfg" 2>/dev/null; then
+  pm_finish
+  exit 0
 fi
 
 # Settings and match history are written to $HOME; keep them in conf/.
