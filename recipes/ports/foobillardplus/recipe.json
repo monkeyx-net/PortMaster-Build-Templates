@@ -3,14 +3,18 @@
   "name": "foobillardplus.zip",
   "port_json": "new_ports/foobillardplus/foobillardplus/foobillardplus/port.json",
   "source": {
-    "date_updated": "2026-12-15",
+    "date_updated": "2026-12-16",
     "port_exe": "foobillardplus",
     "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
-    "port_checksum": "0955a937b7891de8ecce1bb5ac8d345020a71fb1336c3776db76ea4b067436bf",
-    "port_url": "https://github.com/monkeyx-net/foobillardplus/tree/claude/portmaster",
-    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/8438e7ceb21f788e706e78601393c1855c56ecaa.zip",
-    "port_version": "commit:8438e7c"
+    "port_checksum": "a96998f665a3da12e952adf445930b444145ec341e72a498e2d357e7df2dcccc",
+    "port_url": "https://github.com/monkeyx-net/foobillardplus/tree/portmaster",
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/6f158a3563580d13e2d76669197257ebe6a50194.zip",
+    "port_version": "commit:6f158a3"
   },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ],
   "screenshot": {
     "delay": 8
   },

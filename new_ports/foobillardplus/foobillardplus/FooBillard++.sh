@@ -24,6 +24,15 @@ GAMEDIR=/$directory/ports/foobillardplus
 cd $GAMEDIR
 chmod +x "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 
+# Game data ships as assets.tar.gz; extract on first run and after an update
+if [[ -f assets.tar.gz || ! -d data ]]; then
+  $ESUDO rm -rf data
+  source $controlfolder/runtimes/"love_11.5"/love.txt
+  export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
+  $LOVE_RUN "$GAMEDIR/extract" assets.tar.gz || exit 1
+  $ESUDO rm -f assets.tar.gz
+fi
+
 # Settings and match history are written to $HOME; keep them in conf/.
 mkdir -p "$GAMEDIR/conf/foobillardplus-data"
 touch "$GAMEDIR/conf/.foobillardrc"
