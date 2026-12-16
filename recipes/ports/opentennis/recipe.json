@@ -1,0 +1,20 @@
+{
+  "recipe_version": 1,
+  "name": "opentennis.zip",
+  "port_json": "new_ports/opentennis/opentennis/opentennis/port.json",
+  "source": {
+    "date_updated": "2026-12-15",
+    "port_exe": "opentennis",
+    "port_build": "cargo build --release --locked -p hst --no-default-features --features ship,hst-base/system-sdl2",
+    "port_checksum": "47a065bb1b01dad6892ac4535c7ac423af3a6e875789cdc702a872fd0470b051",
+    "port_url": "FIZL0/opentennis",
+    "port_download": "https://github.com/FIZL0/opentennis/archive/refs/tags/v2.5.2.tar.gz",
+    "port_version": "v2.5.2"
+  },
+  "controls": "launcher/controls.png",
+  "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua"
+  ]
+}
