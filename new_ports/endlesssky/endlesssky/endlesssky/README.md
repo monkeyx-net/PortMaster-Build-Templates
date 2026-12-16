@@ -7,14 +7,20 @@ Michael Zahniser and the Endless Sky contributors: https://endless-sky.github.io
 Image and sound credits are in `licenses/LICENSE.endless-sky-assets.txt`.
 
 Built for OpenGL ES 3.0 (the device needs GLES 3). The game was designed for
-1024x768 and up; on smaller screens this build shrinks the interface to fit,
-so text is small at 640x480.
+1024x768 and up; on smaller screens this build shrinks the interface to fit.
+The "Handheld layout" plugin narrows the menus and the planet screen so that
+less shrinking is needed (80% at 640x480 instead of 60%); the player and ship
+info screens are wider and shrink further while they are open. The narrower
+layouts are from mandresve's
+[EndlessSky-ARM-Port](https://github.com/mandresve/EndlessSky-ARM-Port) and the
+compact planet screen from
+[endless-mobile](https://github.com/thewierdnut/endless-mobile) by thewierdnut.
 
 A launcher before the game sets the interface and text size, the flight view
 and the memory options, and shows the controls; the game starts by itself after
 5 seconds unless a button is pressed. The interface size defaults to 150%,
-which the game lowers to what fits (60% at 640x480, 100% at 1280x720, 150% at
-1920x1080), and the text size to large (18 px, for conversations, descriptions
+which the game lowers to what fits (80% at 640x480, 90% at 720x720, 140% at
+1280x720), and the text size to large (18 px, for conversations, descriptions
 and missions). All of these are also in the game's Preferences.
 
 The "Readable text" plugin (on by default; Preferences, Plugins) draws the

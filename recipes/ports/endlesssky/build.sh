@@ -70,22 +70,15 @@ fi
 cd "${SRC}"
 # Patches (each file's header explains it): ETC2 .ktx loader (from endless-mobile), low-memory
 # image loading, controls for gptokeyb's mouse (cursor, D-pad between buttons, from mandresve's
-# port: more screens reachable, random pilot name), log diagnostics and SIGUSR1 screenshots.
+# port: more screens reachable, random pilot name), log diagnostics and SIGUSR1 screenshots,
+# UI zoom below 100% for small screens (with the handheld layout plugin below).
 # (-N and the grep allow re-running on an already patched source)
 apply() { patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/$1" || grep -q "$2" "$3"; }
 apply endless-sky-ktx.patch "KtxFile.cpp" source/CMakeLists.txt
 apply endless-sky-portmaster.patch "SetReduceOnRead" source/image/ImageBuffer.h
 apply endless-sky-controls.patch "NavigateZones" source/Panel.h
 apply endless-sky-diagnostics.patch "RequestScreenshot" source/GameWindow.cpp
-# The UI needs 1000x500 and never scales below 100%: let it shrink to fit 640x480 and 720x720.
-# The floor stays at 10%, not 0: a "zoom" preference is read before the window size is known,
-# and a zoom of 0 divides by zero.
-sed -i 's/minZoom = max(minZoom, 100);/minZoom = max(minZoom, 10);/' source/Screen.cpp
-grep -q 'minZoom = max(minZoom, 10);' source/Screen.cpp || { echo "Error: Screen.cpp not patched"; exit 1; }
-# The landed planet screen needs ~640 logical pixels of height, not the 500 upstream checks: keep
-# 720, so a larger zoom (the launcher's 150% default) is capped at 100% on 1280x720, 150% on 1080p
-sed -i 's/static const int MIN_HEIGHT = 500;/static const int MIN_HEIGHT = 720;/' source/Screen.cpp
-grep -q 'MIN_HEIGHT = 720;' source/Screen.cpp || { echo "Error: Screen.cpp MIN_HEIGHT not patched"; exit 1; }
+apply endless-sky-zoom.patch "PushFullUI" source/Screen.h
 
 # GLEW is only used for desktop OpenGL, but upstream always looks for it
 sed -i 's/^if(NOT APPLE)$/if(NOT APPLE AND NOT ES_GLES)/' CMakeLists.txt
@@ -153,7 +146,7 @@ while IFS= read -r f; do
 done < <(cd images && find . -type f | sed 's|^\./||')
 echo "images: $(find "${ASSETS}/images" -name '*.ktx' | wc -l) .ktx, ${fallback} upstream files without a .ktx"
 
-# Plugin "Readable text" for small screens (the UI is drawn at 60% on 640x480): each glyph of the
+# Plugin "Readable text" for small screens (the UI is drawn at 80% on 640x480): each glyph of the
 # two UI fonts enlarged to 110% about its baseline in a wider cell (the game measures glyph widths
 # from the image, so text wraps by the new size), and brighter grey text colours.
 READABLE="${ASSETS}/plugins/readable"
@@ -175,6 +168,9 @@ for font in images/font/ubuntu14r.png images/font/ubuntu18r.png; do
   done
   convert -size "$((ncw * 98))x${fh}" xc:none "${args[@]}" "PNG32:${READABLE}/${font}"
 done
+# Plugin "Handheld layout": menus and planet screen narrowed to 780 logical pixels (endless-sky-zoom.patch)
+bash "${CDIR}/recipes/ports/${PORT_FOLDER}/handheld_layout/handheld-layout.sh" data/_ui/interfaces.txt \
+  "${ASSETS}/plugins/handheld_layout"
 cd "${ASSETS}"
 
 # Game files (thousands of small files install slowly from the zip) go in archives that the launcher

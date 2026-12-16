@@ -3,10 +3,11 @@
 
 LAUNCHER_AUTOSTART = 5
 
--- The largest interface size the game allows on this screen: it must fit 1000x720 logical pixels,
--- in steps of 10% (60% at 640x480, 70% at 720x720, 100% at 1280x720, 150% at 1920x1080)
+-- The largest interface size the game allows on this screen (endless-sky-zoom.patch): it must fit
+-- 780x500 logical pixels, in steps of 10% (80% at 640x480, 90% at 720x720, 140% at 1280x720,
+-- 210% at 1920x1080). The player and ship info screens use a smaller size while they are open.
 local w, h = love.window.getDesktopDimensions()
-local maxZoom = math.floor(math.min(100 * w / 1000, 100 * h / 720) / 10) * 10
+local maxZoom = math.floor(math.min(100 * w / 780, 100 * h / 500) / 10) * 10
 
 local config = {
     title = "Endless Sky",
@@ -20,10 +21,12 @@ local config = {
           visible = function() return maxZoom > 100 end },
         { id = "font size", label = "Text size", kind = "choice",
           choices = { { 0, "Small (14 px)" }, { 1, "Large (18 px)" } },
-          help = "Conversations, descriptions and missions." },
+          help = "Text of conversations, descriptions, missions and flight messages (not the menus). "
+              .. "Large is easier to read on small screens; Small fits more." },
         { id = "view zoom", label = "Flight view", kind = "choice",
           choices = { { 2, "Far (50%)" }, { 3, "70%" }, { 4, "Normal (100%)" }, { 5, "140%" }, { 6, "Close (200%)" } },
-          help = "How much of space you see around your ship." },
+          help = "Camera zoom while flying. Far shows more space around your ship but smaller ships; "
+              .. "Close shows less, with bigger ships." },
         { id = "Defer loading images", label = "Load images when needed", kind = "choice",
           choices = { { 1, "On" }, { 0, "Off" } },
           help = "Planet, star and landscape images load only when shown. Keep On with 1 GB of RAM." },
