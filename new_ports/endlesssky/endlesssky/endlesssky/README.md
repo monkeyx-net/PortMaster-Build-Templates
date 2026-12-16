@@ -20,8 +20,9 @@ A launcher before the game sets the interface and text size, the flight view
 and the memory options, and shows the controls; the game starts by itself after
 5 seconds unless a button is pressed. The interface size defaults to 150%,
 which the game lowers to what fits (80% at 640x480, 90% at 720x720, 140% at
-1280x720), and the text size to large (18 px, for conversations, descriptions
-and missions). All of these are also in the game's Preferences.
+1280x720), and the text size to large (18 px; 14 and 16 px are the other choices,
+16 px added by this build; for conversations, descriptions and missions). All
+of these are also in the game's Preferences.
 
 The "Readable text" plugin (on by default; Preferences, Plugins) draws the
 interface font 10% larger and the grey text brighter.

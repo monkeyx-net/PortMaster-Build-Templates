@@ -71,7 +71,7 @@ cd "${SRC}"
 # Patches (each file's header explains it): ETC2 .ktx loader (from endless-mobile), low-memory
 # image loading, controls for gptokeyb's mouse (cursor, D-pad between buttons, from mandresve's
 # port: more screens reachable, random pilot name), log diagnostics and SIGUSR1 screenshots,
-# UI zoom below 100% for small screens (with the handheld layout plugin below).
+# UI zoom below 100% for small screens (with the handheld layout plugin below), 16 px UI font.
 # (-N and the grep allow re-running on an already patched source)
 apply() { patch -p1 -N -r - < "${CDIR}/recipes/ports/${PORT_FOLDER}/$1" || grep -q "$2" "$3"; }
 apply endless-sky-ktx.patch "KtxFile.cpp" source/CMakeLists.txt
@@ -79,6 +79,7 @@ apply endless-sky-portmaster.patch "SetReduceOnRead" source/image/ImageBuffer.h
 apply endless-sky-controls.patch "NavigateZones" source/Panel.h
 apply endless-sky-diagnostics.patch "RequestScreenshot" source/GameWindow.cpp
 apply endless-sky-zoom.patch "PushFullUI" source/Screen.h
+apply endless-sky-font16.patch "FONT_16_NAME" source/GameData.cpp
 
 # GLEW is only used for desktop OpenGL, but upstream always looks for it
 sed -i 's/^if(NOT APPLE)$/if(NOT APPLE AND NOT ES_GLES)/' CMakeLists.txt
@@ -124,6 +125,10 @@ ${CXX:-g++} ${CXXFLAGS} -std=c++20 -O2 -pthread -I"${ETCPAK}" -o "${DEPS}/es-ktx
 ASSETS="${SRC}/_assets"
 rm -rf "${ASSETS}" && mkdir -p "${ASSETS}/images"
 cp -r data shaders sounds "${ASSETS}/"
+# 16 px UI font (endless-sky-font16.patch): the 18 px one (98 glyphs in a row) scaled to 16/18
+fw=$(identify -format '%w' images/font/ubuntu18r.png) fh=$(identify -format '%h' images/font/ubuntu18r.png)
+convert images/font/ubuntu18r.png -filter Triangle -resize "$((fw / 98 * 16 / 18 * 98))x$((fh * 16 / 18))!" \
+  -define png:exclude-chunks=date,time PNG32:images/font/ubuntu16r.png
 "${DEPS}/es-ktx" images "${ASSETS}/images"
 # Sprite name + kind (@2x, @sw) of an image file, as the game's ImageFileData reads it
 BLEND_FRAME='^(.*)[-+~=^][0-9]*$'
@@ -147,7 +152,7 @@ done < <(cd images && find . -type f | sed 's|^\./||')
 echo "images: $(find "${ASSETS}/images" -name '*.ktx' | wc -l) .ktx, ${fallback} upstream files without a .ktx"
 
 # Plugin "Readable text" for small screens (the UI is drawn at 80% on 640x480): each glyph of the
-# two UI fonts enlarged to 110% about its baseline in a wider cell (the game measures glyph widths
+# UI fonts enlarged to 110% about its baseline in a wider cell (the game measures glyph widths
 # from the image, so text wraps by the new size), and brighter grey text colours.
 READABLE="${ASSETS}/plugins/readable"
 mkdir -p "${READABLE}/data" "${READABLE}/images/font"
@@ -156,7 +161,7 @@ printf '%s\n' 'name "Readable text"' \
   > "${READABLE}/plugin.txt"
 printf '%s\n' 'color "bright" .88 .88 .88 0.' 'color "medium" .65 .65 .65 0.' 'color "dim" .42 .42 .42 0.' \
   > "${READABLE}/data/colors.txt"
-for font in images/font/ubuntu14r.png images/font/ubuntu18r.png; do
+for font in images/font/ubuntu14r.png images/font/ubuntu16r.png images/font/ubuntu18r.png; do
   fw=$(identify -format '%w' "$font") fh=$(identify -format '%h' "$font")
   cw=$((fw / 98)) ncw=$(((fw / 98 * 110 + 99) / 100))
   # baseline: the bottom of "x"

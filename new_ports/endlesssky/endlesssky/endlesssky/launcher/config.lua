@@ -20,7 +20,7 @@ local config = {
           -- below 110% no choice changes anything: the game uses maxZoom
           visible = function() return maxZoom > 100 end },
         { id = "font size", label = "Text size", kind = "choice",
-          choices = { { 0, "Small (14 px)" }, { 1, "Large (18 px)" } },
+          choices = { { 0, "Small (14 px)" }, { 1, "Medium (16 px)" }, { 2, "Large (18 px)" } },
           help = "Text of conversations, descriptions, missions and flight messages (not the menus). "
               .. "Large is easier to read on small screens; Small fits more." },
         { id = "view zoom", label = "Flight view", kind = "choice",
@@ -36,7 +36,7 @@ local config = {
     },
 }
 
-local DEFAULTS = { zoom = 150, ["font size"] = 1, ["view zoom"] = 4,
+local DEFAULTS = { zoom = 150, ["font size"] = 2, ["view zoom"] = 4,
     ["Defer loading images"] = 1, ["Reduce large graphics"] = 0 }
 
 -- The key and value of a preferences line ("key value" or "\"key with spaces\" value")
