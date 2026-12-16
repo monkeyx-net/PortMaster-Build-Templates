@@ -1,15 +1,17 @@
 # check_port: foobillardplus
 
-`check_port.sh foobillardplus --fix --fix-license` on 2026-12-15 23:24, commit a0031c8.
+`check_port.sh foobillardplus --fix --fix-license` on 2026-12-16 21:10, commit 515479c.
 
 **Result: ok, 1 warning(s)**
 
 ## Warnings
 
-- pmcheck structure.too-many-files (WARN): 235 files in the package (limit 100). Pack the bulk data into a .tar.gz extracted on first launch. Largest folders by file count: data. Fix: Leave the binary, the library folder (libs.aarch64/, libs/), licenses/ and the control .ini outside the archive.
+- pmcheck images.screenshot-copy (WARN): foobillardplus/screenshot.png: screenshot.png is the same file as cover.png. The screenshot shows the game running, captured on a device (4:3, 640x480); a copy of the cover tells players nothing about how it plays. Fix: Capture the game on a device and save it as screenshot.png.
 
-## Fixed by --fix
+## Fixed by --fix-license
 
-- set attr.min_glibc from "" to "2.29" (foobillardplus.aarch64 needs GLIBC_2.29)
-- shrink screenshot.png from 323 to 86 kB (128 colours)
-- shrink cover.png from 323 to 86 kB (128 colours)
+- fetch licenses/LICENSE.libtheora.txt for libs.aarch64/libtheoradec.so.1 from https://raw.githubusercontent.com/xiph/theora/master/COPYING
+
+## Notes
+
+- aarch64 loads from libs.aarch64: libtheoradec.so.1
