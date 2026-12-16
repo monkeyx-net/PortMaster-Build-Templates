@@ -558,6 +558,25 @@ if (( ${#runtimes[@]} )); then
     done
 fi
 
+# ---------------------------------------------------------------- JPEG/WebP screenshot and cover
+# gameinfo.xml and PortMaster want screenshot.png and cover.png: --fix converts a screenshot/cover
+# saved as .jpg/.jpeg/.webp (when there is no .png) and removes the original; the image checks
+# further down then letterbox and shrink the PNG.
+im=$(command -v magick || command -v convert || true)
+to_png() { "$im" "$1" "$2" && rm -f "$1"; }
+for img in screenshot cover; do
+    [[ -f "$dir/$img.png" ]] && continue
+    for src in "$dir/$img".{jpg,jpeg,webp,JPG,JPEG}; do
+        [[ -f "$src" ]] || continue
+        if fixing && [[ -n "$im" ]]; then
+            fixit --fix "convert ${src#"$dir"/} to $img.png" to_png "$src" "$dir/$img.png"
+        else
+            err "${src#"$dir"/} must be a PNG named $img.png (or run with --fix)"
+        fi
+        break
+    done
+done
+
 # ---------------------------------------------------------------- gameinfo.xml
 gi="$dir/gameinfo.xml"
 if [[ -f "$gi" ]]; then
@@ -738,7 +757,6 @@ fi
 # (pngquant if installed, else ImageMagick) until they fit.
 max_bytes=100000
 png_size() { od -An -tu1 -j16 -N8 "$1" | awk '{printf "%dx%d", $1*16777216+$2*65536+$3*256+$4, $5*16777216+$6*65536+$7*256+$8}'; }
-im=$(command -v magick || command -v convert || true)
 # the trial encodes go to a temp file outside the port; --test only reports the size reached
 shrink_png() {
     local f="$1" tmp c
