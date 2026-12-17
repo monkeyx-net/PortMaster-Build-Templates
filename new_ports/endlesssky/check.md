@@ -1,12 +1,12 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --fix` on 2026-12-17 05:44, commit 84a9bf0d6.
+`check_port.sh endlesssky --fix --fix-license` on 2026-12-17 05:53, commit 37de4a6.
 
-**Result: ok, 0 warning(s)**
+**Result: ok, 1 warning(s)**
 
-## Fixed by --fix
+## Warnings
 
-- shrink screenshot.png from 156 to 61 kB (256 colours)
+- pmcheck port.json.generator (INFO): endlesssky/port.json: port.json differs from what the JSON generator writes: image is filled in (generator: null; PortMaster-New's build_release.py writes it from screenshot/cover files and replaces whatever is here). This shape comes from a built ports.json or an installed port. Fix: Make it with https://portmaster.games/tools/json-generator/.
 
 ## Notes
 
