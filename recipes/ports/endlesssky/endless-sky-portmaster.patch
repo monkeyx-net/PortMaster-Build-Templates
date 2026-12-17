@@ -1,0 +1,203 @@
+Low memory (PortMaster, monkeyx-net), on top of endless-sky-ktx.patch:
+- With "Reduce large graphics", PNG/JPEG are decoded at half size (libjpeg scaling, 2x2
+  averaging for PNG) instead of being read at full size and shrunk afterwards; the display
+  size stays the full size. Every frame of a sprite uses the first frame's scale.
+- A size-only read (deferred sprites) doesn't allocate the image: upstream allocated every
+  frame at full size just to read the dimensions (276 MB for star/smoke ring).
+
+--- pa/source/image/ImageBuffer.cpp
++++ pb/source/image/ImageBuffer.cpp
+@@ -18,6 +18,7 @@
+ #include "../Files.h"
+ #include "ImageFileData.h"
+ #include "../Logger.h"
++#include "../Preferences.h"
+ 
+ #ifndef __ANDROID__
+ #include <avif/avif.h>
+@@ -66,6 +67,19 @@
+ 	int ReadAVIF(const filesystem::path &path, ImageBuffer &buffer, int frame, bool alphaPreMultiplied,
+ 		bool onlyDimensions);
+ 	int ReadKTX(const filesystem::path &path, ImageBuffer &buffer, bool onlyDimensions);
++
++	// The factor (1 or 2) to divide a PNG/JPEG of this size by while decoding it.
++	int ReadScale(const ImageBuffer &buffer, int width, int height)
++	{
++		// Later frames use the scale of the first one.
++		if(buffer.Pixels())
++			return (buffer.DisplayWidth() + buffer.Width() / 2) / buffer.Width();
++		if(!buffer.ReduceOnRead() || width < 2 || height < 2)
++			return 1;
++		Preferences::LargeGraphicsReduction setting = Preferences::GetLargeGraphicsReduction();
++		return (setting == Preferences::LargeGraphicsReduction::ALL
++			|| (setting == Preferences::LargeGraphicsReduction::LARGEST_ONLY && width * height >= 1000000)) ? 2 : 1;
++	}
+ 	void Premultiply(ImageBuffer &buffer, int frame, BlendingMode additive);
+ }
+ 
+@@ -152,6 +166,20 @@
+ 
+ 
+ 
++void ImageBuffer::SetReduceOnRead(bool reduce)
++{
++	reduceOnRead = reduce;
++}
++
++
++
++bool ImageBuffer::ReduceOnRead() const
++{
++	return reduceOnRead;
++}
++
++
++
+ void ImageBuffer::SetDisplaySize(int dw, int dh)
+ {
+ 	display_width = dw;
+@@ -397,9 +425,20 @@
+ 		png_read_info(png, info);
+ 		int width = png_get_image_width(png, info);
+ 		int height = png_get_image_height(png, info);
++		const int fullWidth = width;
++		const int fullHeight = height;
++		const int scale = onlyDimensions ? 1 : ReadScale(buffer, width, height);
++		width /= scale;
++		height /= scale;
+ 		// If the buffer is not yet allocated, allocate it.
+ 		try {
+-			buffer.Allocate(width, height);
++			if(onlyDimensions)
++				buffer.SetDimensions(width, height);
++			else if(!buffer.Pixels())
++			{
++				buffer.Allocate(width, height);
++				buffer.SetDisplaySize(fullWidth, fullHeight);
++			}
+ 		}
+ 		catch(const bad_alloc &)
+ 		{
+@@ -458,11 +497,46 @@
+ 		png_read_update_info(png, info);
+ 
+ 		// Read the file.
+-		vector<png_byte *> rows(height, nullptr);
+-		for(int y = 0; y < height; ++y)
+-			rows[y] = reinterpret_cast<png_byte *>(buffer.Begin(y, frame));
++		if(scale > 1)
++		{
++			// Average each 2x2 block (an odd last row or column is dropped). Interlaced
++			// images are read whole; others two rows at a time.
++			const bool interlaced = png_get_interlace_type(png, info) != PNG_INTERLACE_NONE;
++			const size_t rowBytes = 4 * static_cast<size_t>(fullWidth);
++			vector<png_byte> data(rowBytes * (interlaced ? fullHeight : 2));
++			if(interlaced)
++			{
++				vector<png_byte *> rows(fullHeight);
++				for(int y = 0; y < fullHeight; ++y)
++					rows[y] = data.data() + rowBytes * y;
++				png_read_image(png, &rows.front());
++			}
++			for(int y = 0; y < height; ++y)
++			{
++				const png_byte *top = data.data();
++				if(interlaced)
++					top += rowBytes * 2 * y;
++				else
++				{
++					png_read_row(png, data.data(), nullptr);
++					png_read_row(png, data.data() + rowBytes, nullptr);
++				}
++				const png_byte *bottom = top + rowBytes;
++				png_byte *out = reinterpret_cast<png_byte *>(buffer.Begin(y, frame));
++				for(int x = 0; x < 8 * width; x += 8)
++					for(int channel = 0; channel < 4; ++channel)
++						*out++ = (top[x + channel] + top[x + 4 + channel]
++							+ bottom[x + channel] + bottom[x + 4 + channel] + 2) / 4;
++			}
++		}
++		else
++		{
++			vector<png_byte *> rows(height, nullptr);
++			for(int y = 0; y < height; ++y)
++				rows[y] = reinterpret_cast<png_byte *>(buffer.Begin(y, frame));
+ 
+-		png_read_image(png, &rows.front());
++			png_read_image(png, &rows.front());
++		}
+ 
+ 		// Clean up. The file will be closed automatically.
+ 		png_destroy_read_struct(&png, &info, nullptr);
+@@ -489,15 +563,24 @@
+ 		jpeg_mem_src(&cinfo, reinterpret_cast<const unsigned char *>(data.data()), data.size());
+ 		jpeg_read_header(&cinfo, true);
+ 		cinfo.out_color_space = JCS_EXT_RGBA;
++		const int scale = onlyDimensions ? 1 : ReadScale(buffer, cinfo.image_width, cinfo.image_height);
++		cinfo.scale_num = 1;
++		cinfo.scale_denom = scale;
+ 
+ 		// MAYBE: Reading in lots of images in a 32-bit process gets really hairy using the standard approach due to
+ 		// contiguous memory layout requirements. Investigate using an iterative loading scheme for large images.
+ 		jpeg_start_decompress(&cinfo);
+-		int width = cinfo.image_width;
+-		int height = cinfo.image_height;
++		int width = cinfo.output_width;
++		int height = cinfo.output_height;
+ 		// If the buffer is not yet allocated, allocate it.
+ 		try {
+-			buffer.Allocate(width, height);
++			if(onlyDimensions)
++				buffer.SetDimensions(width, height);
++			else if(!buffer.Pixels())
++			{
++				buffer.Allocate(width, height);
++				buffer.SetDisplaySize(cinfo.image_width, cinfo.image_height);
++			}
+ 		}
+ 		catch(const bad_alloc &)
+ 		{
+--- pa/source/image/ImageBuffer.h
++++ pb/source/image/ImageBuffer.h
+@@ -57,6 +57,10 @@
+ 	void SetDisplaySize(int dw, int dh);
+ 	// Set the size without allocating (only the dimensions are wanted).
+ 	void SetDimensions(int width, int height);
++	// PortMaster: decode PNG/JPEG at half size with "Reduce large graphics" instead of
++	// reading them at full size and shrinking them after. The display size stays the full size.
++	void SetReduceOnRead(bool reduce);
++	bool ReduceOnRead() const;
+ 
+ 	int Width() const;
+ 	int Height() const;
+@@ -97,6 +101,7 @@
+ 	int display_height;
+ 	int frames;
+ 	uint32_t *pixels;
++	bool reduceOnRead = false;
+ 
+ 	uint32_t compressed_format = 0;
+ 	uint32_t compressed_size = 0;
+--- pa/source/image/ImageSet.cpp
++++ pb/source/image/ImageSet.cpp
+@@ -212,6 +212,9 @@
+ 
+ 	// Check whether we need to generate collision masks.
+ 	bool makeMasks = IsMasked(name);
++	// PortMaster: collision masks are made from the full-size image, so those sprites are shrunk after loading.
++	buffer[0].SetReduceOnRead(!noReduction && !makeMasks);
++	buffer[2].SetReduceOnRead(!noReduction);
+ 
+ 	const auto UpdateFrameCount = [&]()
+ 	{
+--- pa/source/image/Sprite.cpp
++++ pb/source/image/Sprite.cpp
+@@ -29,7 +29,7 @@
+ 	{
+ 		// Check whether this sprite is large enough to require size reduction.
+ 		Preferences::LargeGraphicsReduction setting = Preferences::GetLargeGraphicsReduction();
+-		if(!noReduction && (setting == Preferences::LargeGraphicsReduction::ALL
++		if(!noReduction && buffer.Width() == buffer.DisplayWidth() && (setting == Preferences::LargeGraphicsReduction::ALL
+ 				|| (setting == Preferences::LargeGraphicsReduction::LARGEST_ONLY
+ 				&& buffer.Width() * buffer.Height() >= 1000000)))
+ 			buffer.ShrinkToHalfSize();

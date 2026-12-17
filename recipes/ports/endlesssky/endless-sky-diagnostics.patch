@@ -1,0 +1,130 @@
+Testing aids, from mandresve/EndlessSky-ARM-Port (patches 0027 and 0028, GPL-3.0):
+- SIGUSR1 saves the next frame as conf/screenshot-<n>.bmp ("kill -USR1 <pid>" on the device).
+- Startup diagnostics in the log: SDL version and video driver, display/window/drawable size,
+  UI zoom, GL vendor/renderer/version and max texture size, RAM total and available.
+
+diff --git a/source/GameWindow.cpp b/source/GameWindow.cpp
+index f48f19a..9799946 100644
+--- a/source/GameWindow.cpp
++++ b/source/GameWindow.cpp
+@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ 
+ #include "GameWindow.h"
+ 
++#include "Files.h"
+ #include "Logger.h"
+ #include "Screen.h"
+ 
+@@ -25,13 +26,22 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ #include "opengl.h"
+ #include "SDL.h"
+ 
++#include <csignal>
+ #include <cstring>
++#include <fstream>
+ #include <sstream>
+ #include <string>
++#include <vector>
+ 
+ using namespace std;
+ 
+ namespace {
++	// Set by SIGUSR1: save the next frame (see GameWindow::Step).
++	volatile sig_atomic_t screenshotRequested = 0;
++	void RequestScreenshot(int)
++	{
++		screenshotRequested = 1;
++	}
+ 	// The minimal screen resolution requirements.
+ 	constexpr int minWidth = 1024;
+ 	constexpr int minHeight = 768;
+@@ -111,6 +121,9 @@ string GameWindow::SDLVersions()
+ 
+ bool GameWindow::Init(bool headless)
+ {
++#ifdef SIGUSR1
++	signal(SIGUSR1, RequestScreenshot);
++#endif
+ #ifdef _WIN32
+ #ifndef ES_USE_SDL3
+ 	// Tell Windows this process is high dpi aware and doesn't need to get scaled.
+@@ -326,6 +339,45 @@ bool GameWindow::Init(bool headless)
+ 	// Make sure the screen size and view-port are set correctly.
+ 	AdjustViewport(true);
+ 
++	// Startup diagnostics, so that a tester's log tells the device's display,
++	// GPU and memory without asking (docs/TESTING.md of the PortMaster port).
++	{
++		SDL_version linked;
++		SDL_GetVersion(&linked);
++		const char *videoDriver = SDL_GetCurrentVideoDriver();
++		SDL_DisplayMode mode{};
++		SDL_GetCurrentDisplayMode(0, &mode);
++		int windowWidth = 0, windowHeight = 0, drawWidth = 0, drawHeight = 0;
++		SDL_GetWindowSize(mainWindow, &windowWidth, &windowHeight);
++		SDL_GL_GetDrawableSize(mainWindow, &drawWidth, &drawHeight);
++		GLint maxTexture = 0;
++		glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTexture);
++		const char *vendor = reinterpret_cast<const char *>(glGetString(GL_VENDOR));
++		const char *renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
++		string memTotal = "?", memAvailable = "?";
++		ifstream meminfo("/proc/meminfo");
++		for(string line; getline(meminfo, line); )
++		{
++			istringstream words(line);
++			string key, value;
++			words >> key >> value;
++			if(key == "MemTotal:")
++				memTotal = to_string(stol(value) / 1024);
++			else if(key == "MemAvailable:")
++				memAvailable = to_string(stol(value) / 1024);
++		}
++		ostringstream out;
++		out << "sdl: linked " << static_cast<int>(linked.major) << '.' << static_cast<int>(linked.minor) << '.'
++			<< static_cast<int>(linked.patch) << ", video driver " << (videoDriver ? videoDriver : "?")
++			<< "; display " << mode.w << "x" << mode.h << " @ " << mode.refresh_rate << " Hz; window "
++			<< windowWidth << "x" << windowHeight << "; drawable " << drawWidth << "x" << drawHeight
++			<< "; UI zoom " << Screen::Zoom() << "%\n"
++			<< "gl: " << (vendor ? vendor : "?") << " | " << (renderer ? renderer : "?") << " | " << glVersion
++			<< "; max texture " << maxTexture << "\n"
++			<< "memory: RAM total " << memTotal << " MB, available " << memAvailable << " MB";
++		Logger::Log(out.str(), Logger::Level::INFO);
++	}
++
+ #ifdef _WIN32
+ 	UpdateTitleBarTheme();
+ 	UpdateWindowRounding();
+@@ -359,6 +411,33 @@ void GameWindow::Quit()
+ 
+ void GameWindow::Step()
+ {
++	// Screenshots on the device (PortMaster wants them captured on real
++	// hardware): "kill -USR1 <pid>" saves the next frame as a BMP in the
++	// config folder. No button is used, and nothing else sends this signal.
++	if(screenshotRequested)
++	{
++		screenshotRequested = 0;
++		int width = 0;
++		int height = 0;
++		SDL_GL_GetDrawableSize(mainWindow, &width, &height);
++		vector<Uint8> pixels(static_cast<size_t>(width) * height * 4);
++		glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
++		// OpenGL's rows go bottom to top.
++		const size_t row = static_cast<size_t>(width) * 4;
++		vector<Uint8> flipped(pixels.size());
++		for(int y = 0; y < height; ++y)
++			memcpy(flipped.data() + y * row, pixels.data() + (height - 1 - y) * row, row);
++		SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormatFrom(flipped.data(), width, height, 32,
++			static_cast<int>(row), SDL_PIXELFORMAT_ABGR8888);
++		if(surface)
++		{
++			static int count = 0;
++			const string path = (Files::Config() / ("screenshot-" + to_string(++count) + ".bmp")).string();
++			if(SDL_SaveBMP(surface, path.c_str()) == 0)
++				Logger::Log("Saved " + path, Logger::Level::INFO);
++			SDL_FreeSurface(surface);
++		}
++	}
+ 	SDL_GL_SwapWindow(mainWindow);
+ }
+ 

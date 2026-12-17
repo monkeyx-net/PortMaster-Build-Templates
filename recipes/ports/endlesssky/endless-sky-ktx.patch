@@ -1,0 +1,818 @@
+ETC2-compressed KTX textures, from thewierdnut/endless-mobile (release 64, commit e97bd6d0358b,
+GPL-3.0): source/image/KtxFile.{h,cpp} and Etc2RGBA.h are endless-mobile's, and ImageBuffer,
+Sprite and Mask take its KTX changes (compressed upload, display size of pre-scaled textures,
+collision masks from ETC2 alpha). The .ktx files come from endless-mobile's Android assets.
+
+PortMaster fixes on top: ImageBuffer constructor/Clear() reset the new fields; CalculateArea()
+counts display pixels; GetAlpha() takes display coordinates for RGBA too; a size-only read of a
+.ktx doesn't copy the texture (SetDimensions); Sprite::LoadDimensions() uses the display size,
+so deferred sprites get their real size.
+
+--- a/source/CMakeLists.txt
++++ b/source/CMakeLists.txt
+@@ -418,12 +418,15 @@
+ 	orders/Orders.cpp
+ 	orders/Orders.h
+ 	image/BlendingMode.h
++	image/Etc2RGBA.h
+ 	image/ImageBuffer.cpp
+ 	image/ImageBuffer.h
+ 	image/ImageFileData.cpp
+ 	image/ImageFileData.h
+ 	image/ImageSet.cpp
+ 	image/ImageSet.h
++	image/KtxFile.cpp
++	image/KtxFile.h
+ 	image/Mask.cpp
+ 	image/Mask.h
+ 	image/MaskManager.cpp
+--- a/source/image/Etc2RGBA.h
++++ b/source/image/Etc2RGBA.h
+@@ -0,0 +1,92 @@
++/* ExclusiveItem.h
++Copyright (c) 2023 by Rian Shelley
++
++Endless Sky is free software: you can redistribute it and/or modify it under the
++terms of the GNU General Public License as published by the Free Software
++Foundation, either version 3 of the License, or (at your option) any later version.
++
++Endless Sky is distributed in the hope that it will be useful, but WITHOUT ANY
++WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
++PARTICULAR PURPOSE. See the GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License along with
++this program. If not, see <https://www.gnu.org/licenses/>.
++*/
++#ifndef ETC2RGBA_H
++#define ETC2RGBA_H
++
++#include <cstdint>
++
++class Etc2RGBA
++{
++public:
++   Etc2RGBA(const void* data, int width, int height):
++      m_block_width((width+3)/4), m_block_height((height+3)/4),
++      m_data(reinterpret_cast<const uint64_t*>(data)) {}
++
++   // TODO: do we need the ability to read the color? the alpha is encoded separately
++
++   uint8_t Alpha(int frame, int x, int y)
++   {
++      // NOTE: this is the same as the R11 format used for red-only textures
++
++      // pixels are encoded in 4x4 blocks, 8 bytes for alpha, followed by 8
++      // bytes for rgba. Retrieve the alpha block.
++      uint64_t alpha = *(m_data + (m_block_width * m_block_height * 2 * frame) +
++                                  (m_block_width * 2 * (y/4)) + (x/4) * 2);
++
++      // in big endian format, need to byteswap
++      // TODO: is this defined anywhere for us? as-is, this gets converted by
++      // gcc into a bswap on x86, and a rev on arm64
++      alpha = (alpha & 0xff00000000000000) >> 56
++            | (alpha & 0x00ff000000000000) >> 40
++            | (alpha & 0x0000ff0000000000) >> 24
++            | (alpha & 0x000000ff00000000) >>  8
++            | (alpha & 0x00000000ff000000) <<  8
++            | (alpha & 0x0000000000ff0000) << 24
++            | (alpha & 0x000000000000ff00) << 40
++            | (alpha & 0x00000000000000ff) << 56;
++
++
++      // alpha represents a 4x4 block of pixels. Get the one we actually want
++      int idx = ((x & 3) << 2) | (y & 3);
++      uint8_t base_codeword = alpha >> 56;
++      uint8_t multiplier = (alpha >> 52) & 0xf;
++      uint8_t table_idx = (alpha >> 48) & 0xf;
++
++      // pixels are 3 bits each, encoded from most significant to least
++      // significant.
++      int value_index = (alpha >> ((15 - idx) * 3)) & 7;
++
++      // now we can compute the actual pixel
++      static const int modifier_table[][8] = {
++         { -3,  -6,  -9, -15,  2,  5,  8, 14 },
++         { -3,  -7, -10, -13,  2,  6,  9, 12 },
++         { -2,  -5,  -8, -13,  1,  4,  7, 12 },
++         { -2,  -4,  -6, -13,  1,  3,  5, 12 },
++         { -3,  -6,  -8, -12,  2,  5,  7, 11 },
++         { -3,  -7,  -9, -11,  2,  6,  8, 10 },
++         { -4,  -7,  -8, -11,  3,  6,  7, 10 },
++         { -3,  -5,  -8, -11,  2,  4,  7, 10 },
++         { -2,  -6,  -8, -10,  1,  5,  7,  9 },
++         { -2,  -5,  -8, -10,  1,  4,  7,  9 },
++         { -2,  -4,  -8, -10,  1,  3,  7,  9 },
++         { -2,  -5,  -7, -10,  1,  4,  6,  9 },
++         { -3,  -4,  -7, -10,  2,  3,  6,  9 },
++         { -1,  -2,  -3, -10,  0,  1,  2,  9 },
++         { -4,  -6,  -8,  -9,  3,  5,  7,  8 },
++         { -3,  -5,  -7,  -9,  2,  4,  6,  8 },
++      };
++      int value = base_codeword + modifier_table[table_idx][value_index] * multiplier;
++      if (value < 0) value = 0;
++      else if (value > 255) value = 255;
++      return value;
++   }
++
++private:
++   const int m_block_width;
++   const int m_block_height;
++   const uint64_t* const m_data;
++};
++
++#endif
+--- a/source/image/ImageBuffer.cpp
++++ b/source/image/ImageBuffer.cpp
+@@ -19,7 +19,9 @@
+ #include "ImageFileData.h"
+ #include "../Logger.h"
+ 
++#ifndef __ANDROID__
+ #include <avif/avif.h>
++#endif
+ #include <jpeglib.h>
+ #include <png.h>
+ 
+@@ -29,25 +31,41 @@
+ #include <stdexcept>
+ #include <vector>
+ 
++
++#include "Etc2RGBA.h"
++#include "../Files.h"
++#include "KtxFile.h"
++#include <cassert>
++#include <cstring>
++
+ using namespace std;
+ 
+ namespace {
+ 	const set<string> PNG_EXTENSIONS{".png"};
+ 	const set<string> JPG_EXTENSIONS{".jpg", ".jpeg", ".jpe"};
+ 	const set<string> AVIF_EXTENSIONS{".avif", ".avifs"};
++	const set<string> KTX_EXTENSIONS{".ktx"};
+ 	const set<string> IMAGE_EXTENSIONS = []()
+ 	{
+ 		set<string> extensions(PNG_EXTENSIONS);
+ 		extensions.insert(JPG_EXTENSIONS.begin(), JPG_EXTENSIONS.end());
+ 		extensions.insert(AVIF_EXTENSIONS.begin(), AVIF_EXTENSIONS.end());
++		extensions.insert(KTX_EXTENSIONS.begin(), KTX_EXTENSIONS.end());
++		return extensions;
++	}();
++	const set<string> IMAGE_SEQUENCE_EXTENSIONS = []()
++	{
++		set<string> extensions;
++		extensions.insert(AVIF_EXTENSIONS.begin(), AVIF_EXTENSIONS.end());
++		extensions.insert(KTX_EXTENSIONS.begin(), KTX_EXTENSIONS.end());
+ 		return extensions;
+ 	}();
+-	const set<string> IMAGE_SEQUENCE_EXTENSIONS = AVIF_EXTENSIONS;
+ 
+ 	bool ReadPNG(const filesystem::path &path, ImageBuffer &buffer, int frame, bool onlyDimensions);
+ 	bool ReadJPG(const filesystem::path &path, ImageBuffer &buffer, int frame, bool onlyDimensions);
+ 	int ReadAVIF(const filesystem::path &path, ImageBuffer &buffer, int frame, bool alphaPreMultiplied,
+ 		bool onlyDimensions);
++	int ReadKTX(const filesystem::path &path, ImageBuffer &buffer, bool onlyDimensions);
+ 	void Premultiply(ImageBuffer &buffer, int frame, BlendingMode additive);
+ }
+ 
+@@ -68,7 +86,7 @@
+ 
+ 
+ ImageBuffer::ImageBuffer(int frames)
+-	: width(0), height(0), frames(frames), pixels(nullptr)
++	: width(0), height(0), display_width(0), display_height(0), frames(frames), pixels(nullptr)
+ {
+ }
+ 
+@@ -87,6 +105,8 @@
+ 	delete [] pixels;
+ 	pixels = nullptr;
+ 	this->frames = frames;
++	compressed_format = 0;
++	compressed_size = 0;
+ }
+ 
+ 
+@@ -101,8 +121,41 @@
+ 		return;
+ 
+ 	pixels = new uint32_t[width * height * frames];
+-	this->width = width;
+-	this->height = height;
++	this->display_width = this->width = width;
++	this->display_height = this->height = height;
++}
++
++
++
++void ImageBuffer::Assign(const void* data, size_t size, int width, int height, uint32_t compressed_format)
++{
++	if(pixels || !size || !width || !height || !frames)
++		return;
++
++	pixels = new uint32_t[(size + 3) / 4 * 4];
++	memcpy(pixels, data, size);
++	this->compressed_format = compressed_format;
++	this->compressed_size = size;
++	this->display_width = this->width = width;
++	this->display_height = this->height = height;
++}
++
++
++
++void ImageBuffer::SetDimensions(int width, int height)
++{
++	if(pixels)
++		return;
++	display_width = this->width = width;
++	display_height = this->height = height;
++}
++
++
++
++void ImageBuffer::SetDisplaySize(int dw, int dh)
++{
++	display_width = dw;
++	display_height = dh;
+ }
+ 
+ 
+@@ -121,6 +174,19 @@
+ 
+ 
+ 
++int ImageBuffer::DisplayWidth() const
++{
++	return display_width;
++}
++
++
++
++int ImageBuffer::DisplayHeight() const
++{
++	return display_height;
++}
++
++
+ int ImageBuffer::Frames() const
+ {
+ 	return frames;
+@@ -132,6 +198,22 @@
+ {
+ 	if(!pixels)
+ 		return 0.;
++	// BEGIN Android fork: on this platform textures are stored compressed
++	// (KTX/ETC2), so Begin() below cannot be used (it asserts !compressed_format
++	// and assumes raw RGBA). Read alpha through the format-agnostic GetAlpha(),
++	// which decodes ETC2 alpha for us. Remove this block if upstream ever makes
++	// the general path below compression-aware.
++	if(compressed_format)
++	{
++		double area = 0.;
++		for(int i = 0; i < frames; ++i)
++			for(int y = 0; y < display_height; ++y)
++				for(int x = 0; x < display_width; ++x)
++					if(GetAlpha(i, x, y))
++						++area;
++		return area / frames;
++	}
++	// END Android fork
+ 	double area = 0.;
+ 	for(int i = 0; i < frames; ++i)
+ 		for(int y = 0; y < height; ++y)
+@@ -165,6 +247,7 @@
+ 
+ const uint32_t *ImageBuffer::Begin(int y, int frame) const
+ {
++	assert(!compressed_format);
+ 	return pixels + width * (y + height * frame);
+ }
+ 
+@@ -172,16 +255,44 @@
+ 
+ uint32_t *ImageBuffer::Begin(int y, int frame)
+ {
++	assert(!compressed_format);
+ 	return pixels + width * (y + height * frame);
+ }
+ 
+ 
+ 
++uint8_t ImageBuffer::GetAlpha(int frame, int x, int y) const
++{
++	if (compressed_format == 0)
++	{
++		// uncompressed RGBA (x/y are display coordinates, as below)
++		return *(Begin(y * height / display_height, frame) + x * width / display_width) >> 24;
++	}
++	else if (compressed_format == 0x9278    // ETC2 RGBA
++	      || compressed_format == 0x9279)   // ETC2 SRGBA
++	{
++		Etc2RGBA etc(pixels, width, height);
++		// If the image is pre-scaled, then x/y will be the display size, not
++		// the image size.
++		x = x * width / display_width;
++		y = y * height / display_height;
++		return etc.Alpha(frame, x, y);
++	}
++	else
++	{
++		// Assume compressed texture without alpha channel
++		return 255;
++	}
++}
++
++
++
+ bool ImageBuffer::ShrinkToHalfSize()
+ {
+ 	if(width < 2 || height < 2)
+ 		return false;
+-
++	if (compressed_format)
++		return false;
+ 	ImageBuffer result(frames);
+ 	result.Allocate(width / 2, height / 2);
+ 
+@@ -214,23 +325,30 @@
+ 	bool isPNG = PNG_EXTENSIONS.contains(data.extension);
+ 	bool isJPG = JPG_EXTENSIONS.contains(data.extension);
+ 	bool isAVIF = AVIF_EXTENSIONS.contains(data.extension);
++	bool isKTX = KTX_EXTENSIONS.contains(data.extension);
+ 
+-	if(!isPNG && !isJPG && !isAVIF)
++	if(!isPNG && !isJPG && !isAVIF && !isKTX)
+ 		return false;
+ 
+ 	bool isAlphaPreMultiplied = data.blendingMode == BlendingMode::PREMULTIPLIED_ALPHA;
+-	int loaded;
++	int loaded = 0;
+ 	if(isPNG)
+ 		loaded = ReadPNG(data.path, *this, frame, onlyDimensions);
+ 	else if(isJPG)
+ 		loaded = ReadJPG(data.path, *this, frame, onlyDimensions);
+-	else
++#ifndef __ANDROID__
++	else if(isAVIF)
+ 		loaded = ReadAVIF(data.path, *this, frame, isAlphaPreMultiplied, onlyDimensions);
++#endif
++	else if(isKTX)
++		loaded = ReadKTX(data.path, *this, onlyDimensions);
+ 
+ 	if(loaded <= 0)
+ 		return 0;
+ 	if(onlyDimensions)
+ 		return loaded;
++	if (isKTX) // KTX files are always premultiplied
++		return true;
+ 
+ 	if(!isAlphaPreMultiplied)
+ 	{
+@@ -433,6 +551,9 @@
+ 	int ReadAVIF(const filesystem::path &path, ImageBuffer &buffer, int frame, bool alphaPreMultiplied,
+ 		bool onlyDimensions)
+ 	{
++#ifdef __ANDROID__
++		return 0;
++#else
+ 		unique_ptr<avifDecoder, void(*)(avifDecoder *)> decoder(avifDecoderCreate(), avifDecoderDestroy);
+ 		if(!decoder)
+ 		{
+@@ -554,12 +675,36 @@
+ 			Logger::Log("Skipped corrupted frames for \"" + path.generic_string() + "\"", Logger::Level::WARNING);
+ 
+ 		return bufferFrameCount;
++#endif
++	}
++
++
++
++	int ReadKTX(const filesystem::path &path, ImageBuffer &buffer, bool onlyDimensions)
++	{
++		std::string ktx_data = Files::Read(path);
++		if(ktx_data.empty())
++			return false;
++
++		KtxFile ktx(ktx_data);
++		if (!ktx.Valid())
++			return false;
++
++		// frames are stored in ktx file together.
++		buffer.Clear(ktx.Frames());
++		if(onlyDimensions)
++			buffer.SetDimensions(ktx.Width(), ktx.Height());
++		else
++			buffer.Assign(ktx.Data(), ktx.Size(), ktx.Width(), ktx.Height(), ktx.InternalFormat());
++		buffer.SetDisplaySize(ktx.OriginalWidth(), ktx.OriginalHeight());
++		return ktx.Frames();
+ 	}
+ 
+ 
+ 
+ 	void Premultiply(ImageBuffer &buffer, int frame, BlendingMode blend)
+ 	{
++		assert(buffer.CompressedFormat() == 0); // can't do this for pre-compressed textures
+ 		for(int y = 0; y < buffer.Height(); ++y)
+ 		{
+ 			uint32_t *it = buffer.Begin(y, frame);
+--- a/source/image/ImageBuffer.h
++++ b/source/image/ImageBuffer.h
+@@ -52,8 +52,16 @@
+ 	// image buffer; subsequent calls will be ignored.
+ 	void Allocate(int width, int height);
+ 
++	// Assign the internal buffer all at once
++	void Assign(const void* data, size_t size, int width, int height, uint32_t compressed_format);
++	void SetDisplaySize(int dw, int dh);
++	// Set the size without allocating (only the dimensions are wanted).
++	void SetDimensions(int width, int height);
++
+ 	int Width() const;
+ 	int Height() const;
++	int DisplayWidth() const;
++	int DisplayHeight() const;
+ 	int Frames() const;
+ 	// Average the number of non-fully transparent pixels across all frames.
+ 	double CalculateArea() const;
+@@ -64,8 +72,11 @@
+ 	const uint32_t *Begin(int y, int frame = 0) const;
+ 	uint32_t *Begin(int y, int frame = 0);
+ 
++	// get the alpha component without making assumptions about the buffer format
++	uint8_t GetAlpha(int frame, int x, int y) const;
++
+ 	// Attempt to divide the width and height of this buffer by 2.
+-	// Return false if either dimension is too small (< 2).
++	// Return false if either dimension is too small (< 2) or the buffer is compressed.
+ 	bool ShrinkToHalfSize();
+ 
+ 	// Read frames from a file. Return the number of frames read,
+@@ -76,9 +87,17 @@
+ 	int Read(const ImageFileData &data, int frame = 0, bool onlyDimensions = false);
+ 
+ 
++	uint32_t CompressedFormat() const { return compressed_format; }
++	uint32_t CompressedSize() const { return compressed_size; }
++
+ private:
+ 	int width;
+ 	int height;
++	int display_width;
++	int display_height;
+ 	int frames;
+ 	uint32_t *pixels;
++
++	uint32_t compressed_format = 0;
++	uint32_t compressed_size = 0;
+ };
+--- a/source/image/KtxFile.cpp
++++ b/source/image/KtxFile.cpp
+@@ -0,0 +1,181 @@
++/* KtxFile.cpp
++Copyright (c) 2026 by thewierdnut
++
++Endless Sky is free software: you can redistribute it and/or modify it under the
++terms of the GNU General Public License as published by the Free Software
++Foundation, either version 3 of the License, or (at your option) any later version.
++
++Endless Sky is distributed in the hope that it will be useful, but WITHOUT ANY
++WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
++PARTICULAR PURPOSE.  See the GNU General Public License for more details.
++*/
++#include "KtxFile.h"
++
++#include "../opengl.h"
++
++#include <cstdint>
++#include <cstring>
++
++struct ktx_header
++{
++	uint8_t     magic[12];
++	uint32_t    swap;
++	uint32_t    type;
++	uint32_t    type_size;
++	uint32_t    format;
++	uint32_t    internal_format;
++	uint32_t    base_internal_format;
++	uint32_t    width;
++	uint32_t    height;
++	uint32_t    depth;
++	uint32_t    array_elements;
++	uint32_t    faces;
++	uint32_t    mipmaps;
++	uint32_t    key_value_data;
++};
++
++KtxFile::KtxFile(const std::string& data)
++{
++	if (data.size() < sizeof(ktx_header))
++		return;
++
++	const ktx_header* header = reinterpret_cast<const ktx_header*>(data.data());
++
++	static const uint8_t ktx_identifier[] = {
++		0xAB, 0x4B, 0x54, 0x58, 0x20, 0x31, 0x31, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A
++	};
++
++	if (0 != memcmp(ktx_identifier, header->magic, sizeof(ktx_identifier)))
++		return;
++
++	if (header->swap != 0x04030201)
++		return;
++	// else TODO: add swaps. The actual texture data is endian-independent
++
++	// this is the glFormat passed to glTexImage. For compressed textures, it
++	// will be zero
++	if (header->format != 0) return;
++
++	// internal format is the argument passed to glCompressedTexImage. Only
++	// allow ETC2 compression here (its support is required by gles 3)
++	switch(header->internal_format)
++	{
++	case GL_COMPRESSED_RGB8_ETC2:
++	case GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2:
++	case GL_COMPRESSED_RGBA8_ETC2_EAC:
++		break;
++	default: return;
++	}
++
++	// only allow RGB/RGBA here
++	switch (header->base_internal_format)
++	{
++	case GL_RGBA:
++	case GL_RGB:
++		break;
++	default: return;
++	}
++
++	// Don't support mipmaps, faces, or depth
++	if (header->mipmaps > 1) return;
++	if (header->faces > 1) return;
++	if (header->depth > 1) return;
++
++	// Do support arrays, as this is how we handle animation frames.
++
++	// Validate that we have as much data as it claims we do.
++	ssize_t remaining_size = data.size() - sizeof(ktx_header) - header->key_value_data;
++	if (remaining_size < static_cast<ssize_t>(sizeof(uint32_t))) return;
++	uint32_t image_size = *reinterpret_cast<const uint32_t*>(data.data() + sizeof(ktx_header) + header->key_value_data);
++	if (remaining_size - image_size < 0) return;
++
++	// Default original_width/original_height, which may be overridden by the
++	// key/value data
++	original_width = header->width;
++	original_height = header->height;
++
++	// process key/value pairs
++	const char* p = data.data() + sizeof(ktx_header);
++	const char* pend = p + header->key_value_data;
++	while (p + sizeof(uint32_t) < pend)
++	{
++		uint32_t kv_size = *reinterpret_cast<const uint32_t*>(p);
++		if (p + kv_size > pend)
++			return;
++		p += sizeof(uint32_t);
++		const char* kvend = p + kv_size;
++
++		// key is null-terminated string
++		std::string key;
++		while (p < pend && *p) key += *p++;
++
++		if (p < pend)
++		{
++			++p;
++			// value is arbitrary data, but likely is also
++			// a null terminated string. constructing it this way preserves the
++			// null within the string (it likely has two nulls, not one)
++			std::string value(p, kvend);
++
++			if (key == "original_width")
++			{
++				uint32_t i = atoi(value.c_str());
++				if (i)
++					original_width = i;
++			}
++			else if (key == "original_height")
++			{
++				uint32_t i = atoi(value.c_str());
++				if (i)
++					original_height = i;
++			}
++
++			p = kvend;
++			p += 3 - ((kv_size + 3) % 4); // padding
++		}
++	}
++
++	// At this point, the file is probably valid.
++	this->header = header;
++}
++
++
++
++uint32_t KtxFile::InternalFormat() const
++{
++	return header->internal_format;
++}
++
++uint32_t KtxFile::Width() const
++{
++	// TODO: account for padding?
++	return header->width;
++}
++
++uint32_t KtxFile::Height() const
++{
++	// TODO: account for padding?
++	return header->height;
++}
++
++uint32_t KtxFile::Frames() const
++{
++	// array_elements == 0 means this isn't an array texture, but we still treat
++	// it like one, so mark it as having 1 frame.
++	return header->array_elements ? header->array_elements : 1;
++}
++
++uint32_t KtxFile::Size() const
++{
++	const uint8_t* p = reinterpret_cast<const uint8_t*>(header + 1);
++	p += header->key_value_data;
++	return *reinterpret_cast<const uint32_t*>(p);
++}
++
++const void* KtxFile::Data() const
++{
++	const uint8_t* p = reinterpret_cast<const uint8_t*>(header + 1);
++	p += header->key_value_data;
++	p += sizeof(uint32_t);
++	return p;
++}
+--- a/source/image/KtxFile.h
++++ b/source/image/KtxFile.h
+@@ -0,0 +1,42 @@
++/* KtxFile.h
++Copyright (c) 2026 by thewierdnut
++
++Endless Sky is free software: you can redistribute it and/or modify it under the
++terms of the GNU General Public License as published by the Free Software
++Foundation, either version 3 of the License, or (at your option) any later version.
++
++Endless Sky is distributed in the hope that it will be useful, but WITHOUT ANY
++WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
++PARTICULAR PURPOSE.  See the GNU General Public License for more details.
++*/
++
++#pragma once
++
++#include <cstdint>
++#include <string>
++
++/**
++ *  Reads a compressed texture from a texture file.
++ */
++class KtxFile
++{
++public:
++	KtxFile(const std::string& src_data);
++
++	bool Valid() const { return header != nullptr; }
++
++	uint32_t InternalFormat() const;
++	uint32_t Width() const;
++	uint32_t Height() const;
++	uint32_t OriginalWidth() const {return original_width; }
++	uint32_t OriginalHeight() const {return original_height; }
++	uint32_t Frames() const;
++	uint32_t Size() const;
++
++	const void* Data() const;
++
++private:
++	const struct ktx_header* header = nullptr;
++	uint32_t original_width = 0;
++	uint32_t original_height = 0;
++};
+--- a/source/image/Mask.cpp
++++ b/source/image/Mask.cpp
+@@ -28,11 +28,9 @@
+ 	// Trace out outlines from an image frame.
+ 	void Trace(const ImageBuffer &image, int frame, vector<vector<Point>> &raw, const string &fileName)
+ 	{
+-		const uint32_t on = 0xFF000000;
+-		const int width = image.Width();
+-		const int height = image.Height();
++		const int width = image.DisplayWidth();
++		const int height = image.DisplayHeight();
+ 		const int numPixels = width * height;
+-		const uint32_t *begin = image.Pixels() + frame * numPixels;
+ 		auto LogError = [width, height, fileName](string reason)
+ 		{
+ 			Logger::Log("Unable to create mask for " + to_string(width) + "x" + to_string(height)
+@@ -52,7 +50,7 @@
+ 			// Find a pixel with some renderable color data (i.e. a non-zero alpha component).
+ 			for( ; start < numPixels; ++start)
+ 			{
+-				if(begin[start] & on)
++				if(image.GetAlpha(0, start % width, start / width))
+ 				{
+ 					// If this pixel is not part of an existing outline, trace it.
+ 					if(!hasOutline[start])
+@@ -60,7 +58,7 @@
+ 					// Otherwise, advance to the next transparent pixel.
+ 					// (any non-transparent pixels will belong to the existing outline).
+ 					for(++start; start < numPixels; ++start)
+-						if(!(begin[start] & on))
++						if(!(image.GetAlpha(0, start % width, start / width)))
+ 							break;
+ 				}
+ 			}
+@@ -103,7 +101,7 @@
+ 					// First, ensure an offset in this direction would access a valid pixel index.
+ 					if(next[0] >= 0 && next[0] < width && next[1] >= 0 && next[1] < height)
+ 						// If that pixel has color data, then add it to the outline.
+-						if(begin[pos + off[d]] & on)
++						if(image.GetAlpha(0, next[0], next[1]))
+ 							break;
+ 
+ 					// Otherwise, advance to the next direction.
+@@ -112,7 +110,9 @@
+ 					if(d == firstD)
+ 					{
+ 						isAlone = true;
+-						LogError("lone point found at (" + to_string(p[0]) + ", " + to_string(p[1]) + ")");
++						// This isn't really an error, and is going to be annoyingly
++						// common when lossy compression is used.
++						//LogError("lone point found at (" + to_string(p[0]) + ", " + to_string(p[1]) + ")");
+ 						break;
+ 					}
+ 				}
+@@ -154,7 +154,7 @@
+ 				Point shift = Point(
+ 					step[out0][0] * scale[out0 & 1] + step[out1][0] * scale[out1 & 1],
+ 					step[out0][1] * scale[out0 & 1] + step[out1][1] * scale[out1 & 1]).Unit();
+-				shift *= ((begin[pos] & on) >> 24) * (1. / 255.) - .5;
++				shift *= image.GetAlpha(0, p[0], p[1]) * (1. / 255.) - .5;
+ 				points.push_back(shift + Point(p[0], p[1]));
+ 
+ 				p[0] += step[next][0];
+@@ -294,7 +294,7 @@
+ 	outlines.reserve(raw.size());
+ 	for(auto &edge : raw)
+ 	{
+-		SmoothAndCenter(edge, Point(image.Width(), image.Height()));
++		SmoothAndCenter(edge, Point(image.DisplayWidth(), image.DisplayHeight()));
+ 
+ 		auto outline = Simplify(edge);
+ 		// Skip any outlines that have no area.
+--- a/source/image/Sprite.cpp
++++ b/source/image/Sprite.cpp
+@@ -80,10 +80,20 @@
+ 					+ " to fit within hardware limits. The new dimensions: W = " + to_string(buffer.Width())
+ 					+ ", H = " + to_string(buffer.Height()) + '.', Logger::Level::INFO);
+ #endif
+-			// Upload the image data.
+-			glTexImage3D(type, 0, GL_RGBA8, // target, mipmap level, internal format,
+-				buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
+-				0, GL_RGBA, GL_UNSIGNED_BYTE, buffer.Pixels()); // border, input format, data type, data.
++			if (!buffer.CompressedFormat())
++			{
++				// Upload the image data.
++				glTexImage3D(type, 0, GL_RGBA8, // target, mipmap level, internal format,
++					buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
++					0, GL_RGBA, GL_UNSIGNED_BYTE, buffer.Pixels()); // border, input format, data type, data.
++			}
++			else
++			{
++				// Upload the image data.
++				glCompressedTexImage3D(type, 0, buffer.CompressedFormat(), // target, mipmap level, internal format,
++					buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
++					0, buffer.CompressedSize(), buffer.Pixels()); // border, input format, data type, data.
++			}
+ #ifndef ES_GLES
+ 		}
+ 		else
+@@ -118,8 +128,8 @@
+ 
+ void Sprite::LoadDimensions(const ImageBuffer &buffer)
+ {
+-	width = buffer.Width();
+-	height = buffer.Height();
++	width = buffer.DisplayWidth();
++	height = buffer.DisplayHeight();
+ 	frames = buffer.Frames();
+ }
+ 
+@@ -141,8 +151,8 @@
+ 	// and its number of frames. ImageSet should ensure that either 1x
+ 	// and 2x buffers contain the same number of frames, or the 2x buffer
+ 	// is empty.
+-	width = buffer1x.Width();
+-	height = buffer1x.Height();
++	width = buffer1x.DisplayWidth();
++	height = buffer1x.DisplayHeight();
+ 	frames = buffer1x.Frames();
+ 	// Do nothing else if the buffer is empty.
+ 	// (The buffer can be empty yet still have a width and height if uploading is disabled.)

@@ -1,0 +1,181 @@
+UI zoom for small screens (idea from mandresve/EndlessSky-ARM-Port patch 0007, GPL-3.0):
+- Below 100% when the screen is too small for the UI (upstream never goes below 100%).
+- The UI must fit 780x500 logical pixels instead of 1000x500: the handheld layout plugin
+  (handheld_layout/) narrows the menus and the planet screen, so 640x480 gets 80% instead of 60%.
+- While the player or ship info panel is open (1000x640, fixed columns) the zoom drops to what
+  fits it (60% at 640x480) and goes back when it closes.
+- Job board on narrow screens (mandresve's patches 0025 and 0029): only Done, Find and zoom among
+  the map buttons, and the "Selected system" title shrunk to fit between the mission lists.
+
+diff --git a/source/PlayerInfoPanel.cpp b/source/PlayerInfoPanel.cpp
+index 1af2aca..e987b90 100644
+--- a/source/PlayerInfoPanel.cpp
++++ b/source/PlayerInfoPanel.cpp
+@@ -35,6 +35,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ #include "PlayerInfo.h"
+ #include "Preferences.h"
+ #include "Rectangle.h"
++#include "Screen.h"
+ #include "Ship.h"
+ #include "ShipInfoPanel.h"
+ #include "System.h"
+@@ -150,6 +151,7 @@ PlayerInfoPanel::PlayerInfoPanel(PlayerInfo &player, InfoPanelState panelState)
+ 		GameData::Colors().Get("tooltip background"), GameData::Colors().Get("medium"), true)
+ {
+ 	Audio::Pause();
++	Screen::PushFullUI();
+ 	SetInterruptible(false);
+ }
+ 
+@@ -158,6 +160,7 @@ PlayerInfoPanel::PlayerInfoPanel(PlayerInfo &player, InfoPanelState panelState)
+ PlayerInfoPanel::~PlayerInfoPanel()
+ {
+ 	Audio::Resume();
++	Screen::PopFullUI();
+ }
+ 
+ 
+diff --git a/source/Screen.cpp b/source/Screen.cpp
+index 4f1e632..5795402 100644
+--- a/source/Screen.cpp
++++ b/source/Screen.cpp
+@@ -28,6 +28,7 @@ namespace {
+ 	int HEIGHT = 0;
+ 	int USER_ZOOM = 100;
+ 	int EFFECTIVE_ZOOM = 100;
++	int FULL_UI = 0;
+ }
+ 
+ 
+@@ -90,14 +91,17 @@ void Screen::SetZoom(int percent, bool noEvent)
+ 
+ 	USER_ZOOM = max(100, percent);
+ 
+-	// Make sure the zoom factor is not set too high for the full UI to fit.
+-	static const int MIN_WIDTH = 1000; // Width of main menu
+-	static const int MIN_HEIGHT = 500; // Height of preferences panel
++	// Make sure the zoom factor is not set too high for the full UI to fit. The port's
++	// handheld layout plugin narrows the menus and the planet screen to 780 logical pixels;
++	// the player and ship info panels (1000x640, fixed columns) get the zoom that fits them.
++	const int MIN_WIDTH = FULL_UI ? 1000 : 780;
++	const int MIN_HEIGHT = FULL_UI ? 640 : 500;
+ 	int minZoomX = 100 * RAW_WIDTH / MIN_WIDTH;
+ 	int minZoomY = 100 * RAW_HEIGHT / MIN_HEIGHT;
+ 	int minZoom = min(minZoomX, minZoomY);
+-	// Never go below 100% zoom, no matter how small the window is
+-	minZoom = max(minZoom, 100);
++	// Shrink below 100% on small screens (640x480, 720x720). Not to 0: a "zoom" preference
++	// is read before the window size is known, and a zoom of 0 divides by zero.
++	minZoom = max(minZoom, 10);
+ 	// Use increments of 10, like the user setting
+ 	minZoom -= minZoom % 10;
+ 	EFFECTIVE_ZOOM = min(minZoom, UserZoom());
+@@ -108,6 +112,22 @@ void Screen::SetZoom(int percent, bool noEvent)
+ 
+ 
+ 
++void Screen::PushFullUI()
++{
++	++FULL_UI;
++	SetZoom(USER_ZOOM);
++}
++
++
++
++void Screen::PopFullUI()
++{
++	FULL_UI = max(0, FULL_UI - 1);
++	SetZoom(USER_ZOOM);
++}
++
++
++
+ Point Screen::Dimensions()
+ {
+ 	return Point(WIDTH, HEIGHT);
+diff --git a/source/Screen.h b/source/Screen.h
+index a5f7778..8a6b846 100644
+--- a/source/Screen.h
++++ b/source/Screen.h
+@@ -50,6 +50,10 @@ public:
+ 	// Effective zoom level, as restricted by the current resolution / window size.
+ 	static int Zoom();
+ 	static void SetZoom(int percent, bool noEvent = false);
++	// While a panel that needs the full 1000x640 UI is open (player and ship info), the zoom is
++	// limited to what fits it; otherwise the narrower 4:3 layouts (780x500) decide.
++	static void PushFullUI();
++	static void PopFullUI();
+ 
+ 	static Point Dimensions();
+ 	static int Width();
+diff --git a/source/ShipInfoPanel.cpp b/source/ShipInfoPanel.cpp
+index 2cbcba3..b4167d7 100644
+--- a/source/ShipInfoPanel.cpp
++++ b/source/ShipInfoPanel.cpp
+@@ -36,6 +36,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
+ #include "PlayerInfo.h"
+ #include "PlayerInfoPanel.h"
+ #include "Rectangle.h"
++#include "Screen.h"
+ #include "Ship.h"
+ #include "ShipNameDialogPanel.h"
+ #include "image/Sprite.h"
+@@ -69,6 +70,7 @@ ShipInfoPanel::ShipInfoPanel(PlayerInfo &player, InfoPanelState state)
+ {
+ 	shipIt = this->panelState.Ships().begin();
+ 	Audio::Pause();
++	Screen::PushFullUI();
+ 	SetInterruptible(false);
+ 
+ 	// If a valid ship index was given, show that ship.
+@@ -90,6 +92,7 @@ ShipInfoPanel::ShipInfoPanel(PlayerInfo &player, InfoPanelState state)
+ ShipInfoPanel::~ShipInfoPanel()
+ {
+ 	Audio::Resume();
++	Screen::PopFullUI();
+ }
+ 
+ 
+diff --git a/source/MapPanel.cpp b/source/MapPanel.cpp
+index 3932cac..239fd94 100644
+--- a/source/MapPanel.cpp
++++ b/source/MapPanel.cpp
+@@ -674,8 +674,11 @@ void MapPanel::FinishDrawing(const string &buttonCondition)
+ 		info.SetCondition("max zoom");
+ 	if(player.MapZoom() <= static_cast<int>(mapInterface->GetValue("min zoom")))
+ 		info.SetCondition("min zoom");
+-	const Interface *mapButtonUi = GameData::Interfaces().Get(isSimplified ? "map buttons (simplified)" :
+-		(Screen::Width() < 1300 ? "map buttons (small screen)" : "map buttons"));
++	// PortMaster: on a narrow job board (handheld layout) only Done, Find and zoom are left: the
++	// other map buttons would cover the mission's details.
++	const bool narrowMissions = buttonCondition == "is missions" && Screen::Width() < 1200;
++	const Interface *mapButtonUi = GameData::Interfaces().Get((isSimplified || narrowMissions) ?
++		"map buttons (simplified)" : (Screen::Width() < 1300 ? "map buttons (small screen)" : "map buttons"));
+ 	mapButtonUi->Draw(info, this);
+ 
+ 	// Draw the tooltips.
+@@ -1481,7 +1484,12 @@ void MapPanel::DrawTravelPlan()
+ void MapPanel::DrawSelectedSystem()
+ {
+ 	const Sprite *sprite = SpriteSet::Get("ui/selected system");
+-	SpriteShader::Draw(sprite, Point(0., Screen::Top() + .5f * sprite->Height()));
++	// PortMaster: on a narrow job board, shrink it to fit between the two 280 px mission lists.
++	const double maxWidth = (Screen::Width() < 1200 && buttonCondition == "is missions")
++		? Screen::Width() - 2. * 280. : sprite->Width();
++	const double scale = min(1., maxWidth / sprite->Width());
++	SpriteShader::Draw(sprite, Point(0., Screen::Top() + .5f * sprite->Height() * scale), scale);
++	const int textWidth = static_cast<int>(min(350., maxWidth - 40.));
+ 
+ 	string text;
+ 	if(!player.KnowsName(*selectedSystem, isSimplified))
+@@ -1503,8 +1511,8 @@ void MapPanel::DrawSelectedSystem()
+ 		text += " (" + to_string(jumps) + " jumps away)";
+ 
+ 	const Font &font = FontSet::Get(14);
+-	Point pos(-175., Screen::Top() + .5 * (30. - font.Height()));
+-	font.Draw({text, {350, Alignment::CENTER, Truncate::MIDDLE}},
++	Point pos(-.5 * textWidth, Screen::Top() + .5 * (30. * scale - font.Height()));
++	font.Draw({text, {textWidth, Alignment::CENTER, Truncate::MIDDLE}},
+ 		pos, *GameData::Colors().Get("bright"));
+ }
+ 
