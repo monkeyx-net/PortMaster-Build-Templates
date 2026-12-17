@@ -4,12 +4,12 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-16_
+_Last checked: 2026-12-17_
 
 | Title | Port | Status | Version | Date Updated | PM Version | PM Date Updated |
 |-------|------|--------|---------|--------------|------------|-----------------|
 | -- | [animalcrossing](new_ports/animalcrossing) | 🟢 | [commit:f7fc9a1](recipes/ports/animalcrossing) | 2026-04-23 | -- | -- |
-| -- | [cm0102](new_ports/cm0102) | 🟢 | [v0.8.7](recipes/ports/cm0102) | 2026-12-15 | -- | -- |
+| -- | [cm0102](new_ports/cm0102) | 🔵 | [v0.8.9](recipes/ports/cm0102) | 2026-12-17 | -- | -- |
 | -- | [ddnet](new_ports/ddnet) | 🟢 | [20.2.1](recipes/ports/ddnet) | 2026-11-09 | -- | -- |
 | Defendguin | [defendguin](new_ports/defendguin) | 🔵 | [commit:556ad68](recipes/ports/defendguin) | 2026-10-15 | -- | [2026-02-14](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/defendguin) |
 | -- | [endlesssky](new_ports/endlesssky) | 🟢 | [v0.11.4](recipes/ports/endlesssky) | 2026-12-09 | -- | -- |
@@ -22,7 +22,7 @@ _Last checked: 2026-12-16_
 | -- | [gridrunner](new_ports/gridrunner) | 🟢 | [commit:5551a37](recipes/ports/gridrunner) | 2026-12-04 | -- | -- |
 | Harmonist | [harmonist](new_ports/harmonist) | 🔵 | [v1.0.3](recipes/ports/harmonist) | 2026-08-07 | -- | [2026-01-07](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/harmonist) |
 | -- | [lancommander](new_ports/lancommander) | 🟢 | [v2.2.2](recipes/ports/lancommander) | 2026-12-14 | -- | -- |
-| -- | [legoisland](new_ports/legoisland) | 🔵 | [continuous-2026-12-16](recipes/ports/legoisland) | 2026-12-16 | -- | -- |
+| -- | [legoisland](new_ports/legoisland) | 🔵 | [continuous-2026-12-17](recipes/ports/legoisland) | 2026-12-17 | -- | -- |
 | Lighthouse | [lighthouse](new_ports/lighthouse) | 🟢 | [1.2.2](recipes/ports/lighthouse) | 2026-10-30 | [1.2.2](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) |
 | Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | [v0.10.36](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) | [2026-11-15](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) |
 | Manic Miner | [manicminer](new_ports/manicminer) | 🔵 | [1.1.1](recipes/ports/manicminer) | 2026-03-01 | -- | [2025-11-04](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/manicminer) |
@@ -49,7 +49,7 @@ _Last checked: 2026-12-16_
 | -- | [tbftss](new_ports/tbftss) | 🟢 | [v1.5.1](recipes/ports/tbftss) | 2026-12-05 | -- | -- |
 | -- | [thelegendofedgar](new_ports/thelegendofedgar) | 🟢 | [1.38](recipes/ports/thelegendofedgar) | 2026-03-27 | -- | -- |
 
-_Checked: 40 &nbsp; 🟢 OK: 32 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 40 &nbsp; 🟢 OK: 31 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
