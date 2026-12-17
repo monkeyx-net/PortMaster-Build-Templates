@@ -4,6 +4,8 @@ UI zoom for small screens (idea from mandresve/EndlessSky-ARM-Port patch 0007, G
   (handheld_layout/) narrows the menus and the planet screen, so 640x480 gets 80% instead of 60%.
 - While the player or ship info panel is open (1000x640, fixed columns) the zoom drops to what
   fits it (60% at 640x480) and goes back when it closes.
+- Job board on narrow screens (mandresve's patches 0025 and 0029): only Done, Find and zoom among
+  the map buttons, and the "Selected system" title shrunk to fit between the mission lists.
 
 diff --git a/source/PlayerInfoPanel.cpp b/source/PlayerInfoPanel.cpp
 index 1af2aca..e987b90 100644
@@ -133,4 +135,47 @@ index 2cbcba3..b4167d7 100644
 +	Screen::PopFullUI();
  }
  
+ 
+diff --git a/source/MapPanel.cpp b/source/MapPanel.cpp
+index 3932cac..239fd94 100644
+--- a/source/MapPanel.cpp
++++ b/source/MapPanel.cpp
+@@ -674,8 +674,11 @@ void MapPanel::FinishDrawing(const string &buttonCondition)
+ 		info.SetCondition("max zoom");
+ 	if(player.MapZoom() <= static_cast<int>(mapInterface->GetValue("min zoom")))
+ 		info.SetCondition("min zoom");
+-	const Interface *mapButtonUi = GameData::Interfaces().Get(isSimplified ? "map buttons (simplified)" :
+-		(Screen::Width() < 1300 ? "map buttons (small screen)" : "map buttons"));
++	// PortMaster: on a narrow job board (handheld layout) only Done, Find and zoom are left: the
++	// other map buttons would cover the mission's details.
++	const bool narrowMissions = buttonCondition == "is missions" && Screen::Width() < 1200;
++	const Interface *mapButtonUi = GameData::Interfaces().Get((isSimplified || narrowMissions) ?
++		"map buttons (simplified)" : (Screen::Width() < 1300 ? "map buttons (small screen)" : "map buttons"));
+ 	mapButtonUi->Draw(info, this);
+ 
+ 	// Draw the tooltips.
+@@ -1481,7 +1484,12 @@ void MapPanel::DrawTravelPlan()
+ void MapPanel::DrawSelectedSystem()
+ {
+ 	const Sprite *sprite = SpriteSet::Get("ui/selected system");
+-	SpriteShader::Draw(sprite, Point(0., Screen::Top() + .5f * sprite->Height()));
++	// PortMaster: on a narrow job board, shrink it to fit between the two 280 px mission lists.
++	const double maxWidth = (Screen::Width() < 1200 && buttonCondition == "is missions")
++		? Screen::Width() - 2. * 280. : sprite->Width();
++	const double scale = min(1., maxWidth / sprite->Width());
++	SpriteShader::Draw(sprite, Point(0., Screen::Top() + .5f * sprite->Height() * scale), scale);
++	const int textWidth = static_cast<int>(min(350., maxWidth - 40.));
+ 
+ 	string text;
+ 	if(!player.KnowsName(*selectedSystem, isSimplified))
+@@ -1503,8 +1511,8 @@ void MapPanel::DrawSelectedSystem()
+ 		text += " (" + to_string(jumps) + " jumps away)";
+ 
+ 	const Font &font = FontSet::Get(14);
+-	Point pos(-175., Screen::Top() + .5 * (30. - font.Height()));
+-	font.Draw({text, {350, Alignment::CENTER, Truncate::MIDDLE}},
++	Point pos(-.5 * textWidth, Screen::Top() + .5 * (30. * scale - font.Height()));
++	font.Draw({text, {textWidth, Alignment::CENTER, Truncate::MIDDLE}},
+ 		pos, *GameData::Colors().Get("bright"));
+ }
  
