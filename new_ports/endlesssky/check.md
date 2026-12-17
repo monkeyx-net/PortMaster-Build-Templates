@@ -1,13 +1,12 @@
 # check_port: endlesssky
 
-`check_port.sh endlesssky --fix --fix-license` on 2026-12-17 00:28, commit 776e06a.
+`check_port.sh endlesssky --fix` on 2026-12-17 05:44, commit 84a9bf0d6.
 
-**Result: ok, 2 warning(s)**
+**Result: ok, 0 warning(s)**
 
-## Warnings
+## Fixed by --fix
 
-- pmcheck port.json.generator (INFO): endlesssky/port.json: port.json differs from what the JSON generator writes: items_opt is null (generator: []); image is filled in (generator: null; PortMaster-New's build_release.py writes it from screenshot/cover files and replaces whatever is here). This shape comes from a built ports.json or an installed port. Fix: Make it with https://portmaster.games/tools/json-generator/.
-- pmcheck images.screenshot-copy (WARN): endlesssky/screenshot.png: screenshot.png is the same file as cover.png. The screenshot shows the game running, captured on a device (4:3, 640x480); a copy of the cover tells players nothing about how it plays. Fix: Capture the game on a device and save it as screenshot.png.
+- shrink screenshot.png from 156 to 61 kB (256 colours)
 
 ## Notes
 
