@@ -278,17 +278,19 @@ index dfbade2..bef070b 100644
  #endif
  			}
  
-@@ -512,6 +513,15 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
+@@ -512,6 +513,17 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
  			else if(isFastForward)
  				SpriteShader::Draw(SpriteSet::Get("ui/fast forward"), Screen::TopLeft() + Point(10., 10.));
  
 +			if(showCursor)
 +			{
-+				// Arrow with its tip on the mouse: dark outline, then white
++				// Arrow with its tip on the mouse: dark outline, then white. 1/20 of the screen
++				// height at any UI zoom, so it stays visible on small screens.
 +				const Point mouse = UI::GetMouse();
 +				const Point angle = Point(-.45, -.9).Unit();
-+				PointerShader::Draw(mouse, angle, 14.f, 22.f, 2.f, Color(0.f, 1.f));
-+				PointerShader::Draw(mouse, angle, 9.f, 17.f, 0.f, Color(1.f, 1.f));
++				const float s = Screen::Height() / (20.f * 17.f);
++				PointerShader::Draw(mouse, angle, 14.f * s, 22.f * s, 2.f * s, Color(0.f, 1.f));
++				PointerShader::Draw(mouse, angle, 9.f * s, 17.f * s, 0.f, Color(1.f, 1.f));
 +			}
 +
  			gpuLoadSum += chrono::steady_clock::now() - drawStart;
