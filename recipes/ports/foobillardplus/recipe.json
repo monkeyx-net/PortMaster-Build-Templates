@@ -3,13 +3,13 @@
   "name": "foobillardplus.zip",
   "port_json": "new_ports/foobillardplus/foobillardplus/foobillardplus/port.json",
   "source": {
-    "date_updated": "2026-12-16",
+    "date_updated": "2026-12-20",
     "port_exe": "foobillardplus",
     "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
-    "port_checksum": "0a70ce2c7336a30efe63656dc0351eca54d0a1d8ab29bea1c12dde11cd669a48",
-    "port_url": "https://github.com/monkeyx-net/foobillardplus",
-    "port_download": "https://github.com/monkeyx-net/foobillardplus/releases/tag/v0.1.8",
-    "port_version": "commit:117f9b8"
+    "port_checksum": "7933669d261a5ae2fd55524064799907a01dc0084efa27bc9d4be0f0c7476bc2",
+    "port_url": "monkeyx-net/foobillardplus",
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/refs/tags/v0.1.8.tar.gz",
+    "port_version": "v0.1.8"
   },
   "includes": [
     "launcher/main.lua",
