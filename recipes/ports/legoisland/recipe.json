@@ -6,7 +6,7 @@
     "date_updated": "2026-12-20",
     "port_exe": "isle",
     "port_build": "cmake",
-    "port_checksum": "3b3563d0dce1e3aa3cac8159864c05945412304fdce142aa83687cd43fac0cb8",
+    "port_checksum": "09ff5601024ade2fdeee263e1973375cc26557b2ad9f84c0ead524c6ff2ce002",
     "port_url": "isledecomp/isle-portable",
     "port_download": "https://github.com/isledecomp/isle-portable/archive/refs/tags/continuous.tar.gz",
     "port_version": "continuous-2026-12-20"

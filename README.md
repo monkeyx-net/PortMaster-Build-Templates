@@ -9,12 +9,12 @@ _Last checked: 2026-12-20_
 | Title | Port | Status | Version | Date Updated | PM Version | PM Date Updated |
 |-------|------|--------|---------|--------------|------------|-----------------|
 | -- | [animalcrossing](new_ports/animalcrossing) | 🟢 | [commit:f7fc9a1](recipes/ports/animalcrossing) | 2026-04-23 | -- | -- |
-| -- | [cm0102](new_ports/cm0102) | 🔵 | [v0.8.11](recipes/ports/cm0102) | 2026-12-20 | -- | -- |
+| -- | [cm0102](new_ports/cm0102) | 🔵 | [v0.8.13](recipes/ports/cm0102) | 2026-12-20 | -- | -- |
 | -- | [ddnet](new_ports/ddnet) | 🟢 | [20.2.1](recipes/ports/ddnet) | 2026-11-09 | -- | -- |
 | Defendguin | [defendguin](new_ports/defendguin) | 🔵 | [commit:556ad68](recipes/ports/defendguin) | 2026-10-15 | -- | [2026-02-14](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/defendguin) |
 | Endless Sky | [endlesssky](new_ports/endlesssky) | 🟢 | [v0.11.4](recipes/ports/endlesssky) | 2026-12-09 | -- | [2026-12-19](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/endlesssky) |
 | Epiphany | [epiphany](new_ports/epiphany) | 🟢 | [v0.9.2](recipes/ports/epiphany) | 2026-11-07 | [v0.9.2](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/epiphany) | [2026-12-12](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/epiphany) |
-| -- | [foobillardplus](new_ports/foobillardplus) | 🟢 | [commit:117f9b8](recipes/ports/foobillardplus) | 2026-12-16 | -- | -- |
+| -- | [foobillardplus](new_ports/foobillardplus) | 🔴 | [commit:117f9b8](recipes/ports/foobillardplus) | 2026-12-16 | -- | -- |
 | -- | [frozenbubble](new_ports/frozenbubble) | 🟢 | [v2.4.22](recipes/ports/frozenbubble) | 2026-11-02 | -- | -- |
 | -- | [fulltiltpinball](new_ports/fulltiltpinball) | 🟢 | [commit:1cc40da](recipes/ports/fulltiltpinball) | 2026-12-09 | -- | -- |
 | Ghostship | [ghostship](new_ports/ghostship) | 🟢 | [3.0.0](recipes/ports/ghostship) | 2026-11-18 | [3.0.0](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/ghostship) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/ghostship) |
@@ -29,9 +29,9 @@ _Last checked: 2026-12-20_
 | -- | [nookery](new_ports/nookery) | 🟢 | [v1.0.0](recipes/ports/nookery) | 2026-11-07 | -- | -- |
 | -- | [onsyuri](new_ports/onsyuri) | 🟢 | [v0.7.7beta](recipes/ports/onsyuri) | 2026-11-24 | -- | -- |
 | -- | [opencan](new_ports/opencan) | 🟢 | [v0.2.3](recipes/ports/opencan) | 2026-12-09 | -- | -- |
-| -- | [opend2k](new_ports/opend2k) | 🔵 | [v0.0.7](recipes/ports/opend2k) | 2026-12-20 | -- | -- |
+| -- | [opend2k](new_ports/opend2k) | 🟢 | [v0.0.7](recipes/ports/opend2k) | 2026-12-20 | -- | -- |
 | Open Golf | [opengolf](new_ports/opengolf) | 🟢 | [v0.0.4](recipes/ports/opengolf) | 2026-11-08 | [v0.0.4](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/opengolf) | [2026-11-28](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/opengolf) |
-| -- | [opensgolf](new_ports/opensgolf) | 🔵 | [v0.9.24](recipes/ports/opensgolf) | 2026-12-20 | -- | -- |
+| -- | [opensgolf](new_ports/opensgolf) | 🔵 | [v0.9.25](recipes/ports/opensgolf) | 2026-12-20 | -- | -- |
 | -- | [openswos](new_ports/openswos) | 🟢 | [commit:81e57b1](recipes/ports/openswos) | 2026-12-18 | -- | -- |
 | -- | [opentennis](new_ports/opentennis) | 🟢 | [v2.5.2](recipes/ports/opentennis) | 2026-12-15 | -- | -- |
 | PaperBoat | [paperboat](new_ports/paperboat) | 🟢 | [1.0.3](recipes/ports/paperboat) | 2026-11-17 | [1.0.3](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/paperboat) | [2026-12-12](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/paperboat) |
@@ -49,7 +49,7 @@ _Last checked: 2026-12-20_
 | -- | [tbftss](new_ports/tbftss) | 🟢 | [v1.5.1](recipes/ports/tbftss) | 2026-12-05 | -- | -- |
 | -- | [thelegendofedgar](new_ports/thelegendofedgar) | 🟢 | [1.38](recipes/ports/thelegendofedgar) | 2026-03-27 | -- | -- |
 
-_Checked: 40 &nbsp; 🟢 OK: 29 &nbsp; 🔵 Updates: 11 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 40 &nbsp; 🟢 OK: 29 &nbsp; 🔵 Updates: 10 &nbsp; 🔴 Errors: 1 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach

@@ -6,10 +6,10 @@
     "date_updated": "2026-12-20",
     "port_exe": "opensgolf",
     "port_build": "cargo build --release --locked -p opensgolf --no-default-features --features audio",
-    "port_checksum": "5ab3a84759ed5ba8af933e4015f22fd99be1d2145e3fabc2f4e7e32757b4ed88",
+    "port_checksum": "dd16029aa0a5983048edf563ffe5ecdf2ca2ee131b04bc31aa1efd97c9b392cf",
     "port_url": "crspytopgn/opensgolf",
-    "port_download": "https://github.com/crspytopgn/opensgolf/archive/refs/tags/v0.9.24.tar.gz",
-    "port_version": "v0.9.24"
+    "port_download": "https://github.com/crspytopgn/opensgolf/archive/refs/tags/v0.9.25.tar.gz",
+    "port_version": "v0.9.25"
   },
   "screenshot": {
     "delay": 10,
