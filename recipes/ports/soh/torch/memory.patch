@@ -1,0 +1,96 @@
+Frees torch's memory during the rom conversion (PAL GC debug rom: 1206 MB -> 498 MB peak RSS of soh.elf,
+x86_64, identical oot.o2r), which ran 1GB devices out of memory.
+
+diff --git a/src/Companion.cpp b/src/Companion.cpp
+index d73b616..9ebf458 100644
+--- a/src/Companion.cpp
++++ b/src/Companion.cpp
+@@ -991,7 +991,17 @@ void Companion::ProcessExportFile() {
+             }
+         }
+ 
+-        this->gWriteMap[this->gCurrentFile][result.type].push_back(wEntry);
++        // PortMaster: only the header/code exporters read the write map; in binary mode it kept a second
++        // copy of every exported resource until the end
++        if (this->gConfig.exporterType != ExportType::Binary) {
++            this->gWriteMap[this->gCurrentFile][result.type].push_back(wEntry);
++        }
++    }
++
++    // PortMaster: binary exports go straight to the archive and nothing reads a file's parse results
++    // once it is exported (only the modding exporters look up palettes), so free them
++    if (mShouldProcess && this->gConfig.exporterType == ExportType::Binary) {
++        this->gParseResults.erase(this->gCurrentFile);
+     }
+ 
+     auto fsout = fs::path(this->gConfig.outputPath);
+@@ -1244,7 +1254,9 @@ void Companion::ProcessFile(YAML::Node root, std::atomic<size_t>& assetCount) {
+             node["path"] = gCurrentVirtualPath;
+         }
+ 
+-        this->gAddrMap[this->gCurrentFile][node["offset"].as<uint32_t>()] = std::make_tuple(output, node);
++        // PortMaster: clone the node; a node handle keeps its whole yaml document alive, so this kept
++        // every parsed yaml in memory until the end
++        this->gAddrMap[this->gCurrentFile][node["offset"].as<uint32_t>()] = std::make_tuple(output, YAML::Clone(node));
+     }
+ 
+     // Stupid hack because the iteration broke the assets
+@@ -1635,6 +1647,24 @@ void Companion::Process(std::atomic<size_t>& assetCount) {
+ 
+     std::vector<fs::directory_entry> entries = GetAssetYMLs(rom);
+ 
++    // PortMaster: lookups only search the current file and its external_files, so the address map of a
++    // file no yaml lists there (and of every sub-file) is not needed once it is exported
++    std::unordered_set<std::string> pmExternal;
++    const bool pmPrune = mShouldProcess && this->gConfig.exporterType == ExportType::Binary;
++    for (const auto& entry : entries) {
++        const auto p = entry.path().generic_string();
++        if (!pmPrune || entry.is_directory() || (p.find(".yaml") == std::string::npos && p.find(".yml") == std::string::npos) ||
++            p.find("config.yml") != std::string::npos || p.find("hashes.yaml") != std::string::npos) {
++            continue;
++        }
++        auto ext = YAML::LoadFile(p)[":config"]["external_files"];
++        if (ext.IsSequence()) {
++            for (size_t i = 0; i < ext.size(); i++) {
++                pmExternal.insert((this->gSourceDirectory / ext[i].as<std::string>()).generic_string());
++            }
++        }
++    }
++
+     for (const auto& entry : entries) {
+         if (entry.is_directory()) {
+             continue;
+@@ -1774,6 +1804,20 @@ void Companion::Process(std::atomic<size_t>& assetCount) {
+                         }
+                     }
+                 }
++                // PortMaster: free the decompressed rom segments of this file and its sub-files, and the
++                // address maps nothing will look up again
++                if (pmPrune) {
++                    Decompressor::ClearCache();
++                    auto pmDrop = this->gSubFileList;
++                    if (!pmExternal.contains(yamlPath)) {
++                        pmDrop.push_back(yamlPath);
++                    }
++                    for (const auto& file : pmDrop) {
++                        this->gAddrMap.erase(file);
++                        this->gNodesByTypeCache.erase(file);
++                        this->gNodesByTypeCacheValid.erase(file);
++                    }
++                }
+             }
+         }
+     }
+diff --git a/src/utils/Decompressor.cpp b/src/utils/Decompressor.cpp
+index c787282..4892264 100644
+--- a/src/utils/Decompressor.cpp
++++ b/src/utils/Decompressor.cpp
+@@ -383,6 +383,7 @@ void Decompressor::ClearCache() {
+     std::lock_guard<std::mutex> lock(gDecompCacheMutex);
+     for (auto& [key, value] : gCachedChunks) {
+         delete[] value->data;
++        delete value;
+     }
+     gCachedChunks.clear();
+ }
+\ No newline at end of file
