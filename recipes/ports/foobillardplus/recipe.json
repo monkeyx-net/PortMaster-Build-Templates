@@ -1,0 +1,29 @@
+{
+  "recipe_version": 1,
+  "name": "foobillardplus.zip",
+  "port_json": "new_ports/foobillardplus/foobillardplus/foobillardplus/port.json",
+  "source": {
+    "date_updated": "2026-12-20",
+    "port_exe": "foobillardplus",
+    "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
+    "port_checksum": "ed6d1215707cae9c1f2d89b1f234ec6601544d8461fa6415610dad023b491dea",
+    "port_url": "monkeyx-net/foobillardplus",
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/refs/tags/v0.1.9.tar.gz",
+    "port_version": "v0.1.9"
+  },
+  "includes": [
+    "launcher/main.lua",
+    "launcher/osk.lua",
+    "launcher/conf.lua",
+    "extract/main.lua",
+    "extract/conf.lua"
+  ],
+  "screenshot": {
+    "delay": 8
+  },
+  "test": {
+    "delay": 15,
+    "keys": "a 3 start"
+  },
+  "controls": "launcher/controls.png"
+}
