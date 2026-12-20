@@ -4,13 +4,13 @@
   "port_json": "new_ports/soh/soh/soh/port.json",
   "controls": "launcher/controls.png",
   "source": {
-    "date_updated": "2026-12-07",
+    "date_updated": "2026-12-20",
     "port_exe": "soh",
     "port_build": "cmake",
-    "port_checksum": "72d1c54b0b41d81f0bd0b90dcff2034dd031305d75f4a90925053dfb4dc4855f",
+    "port_checksum": "7fe6a29129f8b968425eafe553d21d72a07213a41e6fc33ba383c242745f5dd5",
     "port_url": "HarbourMasters/Shipwright",
-    "port_version": "9.3.2",
-    "port_download": "https://github.com/HarbourMasters/Shipwright/archive/refs/tags/9.3.2.tar.gz"
+    "port_version": "9.3.3",
+    "port_download": "https://github.com/HarbourMasters/Shipwright/archive/refs/tags/9.3.3.tar.gz"
   },
   "includes": [
     "extract/conf.lua",
