@@ -14,7 +14,7 @@ _Last checked: 2026-12-20_
 | Defendguin | [defendguin](new_ports/defendguin) | 🔵 | [commit:556ad68](recipes/ports/defendguin) | 2026-10-15 | -- | [2026-02-14](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/defendguin) |
 | Endless Sky | [endlesssky](new_ports/endlesssky) | 🟢 | [v0.11.4](recipes/ports/endlesssky) | 2026-12-09 | -- | [2026-12-19](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/endlesssky) |
 | Epiphany | [epiphany](new_ports/epiphany) | 🟢 | [v0.9.2](recipes/ports/epiphany) | 2026-11-07 | [v0.9.2](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/epiphany) | [2026-12-12](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/epiphany) |
-| -- | [foobillardplus](new_ports/foobillardplus) | 🔵 | [v0.1.9](recipes/ports/foobillardplus) | 2026-12-20 | -- | -- |
+| -- | [foobillardplus](new_ports/foobillardplus) | 🔵 | [v0.1.10](recipes/ports/foobillardplus) | 2026-12-20 | -- | -- |
 | -- | [frozenbubble](new_ports/frozenbubble) | 🟢 | [v2.4.22](recipes/ports/frozenbubble) | 2026-11-02 | -- | -- |
 | -- | [fulltiltpinball](new_ports/fulltiltpinball) | 🟢 | [commit:1cc40da](recipes/ports/fulltiltpinball) | 2026-12-09 | -- | -- |
 | Ghostship | [ghostship](new_ports/ghostship) | 🟢 | [3.0.0](recipes/ports/ghostship) | 2026-11-18 | [3.0.0](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/ghostship) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/ghostship) |
