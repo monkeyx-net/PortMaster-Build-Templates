@@ -7,8 +7,8 @@
     "port_exe": "foobillardplus",
     "port_build": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFOO_PORTMASTER=ON",
     "port_checksum": "0a70ce2c7336a30efe63656dc0351eca54d0a1d8ab29bea1c12dde11cd669a48",
-    "port_url": "https://github.com/monkeyx-net/foobillardplus/tree/portmaster",
-    "port_download": "https://github.com/monkeyx-net/foobillardplus/archive/117f9b845794572b31b12ce4868acea63d9180f0.zip",
+    "port_url": "https://github.com/monkeyx-net/foobillardplus",
+    "port_download": "https://github.com/monkeyx-net/foobillardplus/releases/tag/v0.1.8",
     "port_version": "commit:117f9b8"
   },
   "includes": [
