@@ -1,6 +1,6 @@
 # check_port: foobillardplus
 
-`check_port.sh foobillardplus --fix --fix-license` on 2026-12-20 22:13, commit a1b86e4.
+`check_port.sh foobillardplus --fix --fix-license` on 2026-12-20 22:42, commit bc695de.
 
 **Result: ok, 1 warning(s)**
 
