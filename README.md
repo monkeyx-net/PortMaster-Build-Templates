@@ -4,7 +4,7 @@ Holding repo for meta information and assets needed to build/update ports in Por
 <!-- PORT-STATUS-START -->
 ## Port Status
 
-_Last checked: 2026-12-21_
+_Last checked: 2026-12-22_
 
 | Title | Port | Status | Version | Date Updated | PM Version | PM Date Updated |
 |-------|------|--------|---------|--------------|------------|-----------------|
@@ -22,9 +22,9 @@ _Last checked: 2026-12-21_
 | -- | [gridrunner](new_ports/gridrunner) | 🟢 | [commit:5551a37](recipes/ports/gridrunner) | 2026-12-04 | -- | -- |
 | Harmonist | [harmonist](new_ports/harmonist) | 🔵 | [v1.0.3](recipes/ports/harmonist) | 2026-08-07 | -- | [2026-01-07](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/harmonist) |
 | -- | [lancommander](new_ports/lancommander) | 🟢 | [v2.2.2](recipes/ports/lancommander) | 2026-12-14 | -- | -- |
-| -- | [legoisland](new_ports/legoisland) | 🔵 | [continuous-2026-12-21](recipes/ports/legoisland) | 2026-12-21 | -- | -- |
+| -- | [legoisland](new_ports/legoisland) | 🔵 | [continuous-2026-12-22](recipes/ports/legoisland) | 2026-12-22 | -- | -- |
 | Lighthouse | [lighthouse](new_ports/lighthouse) | 🟢 | [1.2.2](recipes/ports/lighthouse) | 2026-10-30 | [1.2.2](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) |
-| Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | [v0.10.36](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) | [2026-11-15](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) |
+| Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | -- | [2026-11-15](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) |
 | Manic Miner | [manicminer](new_ports/manicminer) | 🔵 | [1.1.1](recipes/ports/manicminer) | 2026-03-01 | -- | [2025-11-04](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/manicminer) |
 | -- | [nookery](new_ports/nookery) | 🟢 | [v1.0.0](recipes/ports/nookery) | 2026-11-07 | -- | -- |
 | -- | [onsyuri](new_ports/onsyuri) | 🟢 | [v0.7.7beta](recipes/ports/onsyuri) | 2026-11-24 | -- | -- |
