@@ -3,13 +3,13 @@
   "name": "legoisland.zip",
   "port_json": "new_ports/legoisland/legoisland/legoisland/port.json",
   "source": {
-    "date_updated": "2026-12-22",
+    "date_updated": "2026-12-23",
     "port_exe": "isle",
     "port_build": "cmake",
-    "port_checksum": "4446be1f717c1ae33c1746262a67bb158263799899e1d4ec8e6853a002acfb72",
+    "port_checksum": "14e5e25e510a47e873b704ef55d68803175085a85f839c6d753363e261de3dec",
     "port_url": "isledecomp/isle-portable",
     "port_download": "https://github.com/isledecomp/isle-portable/archive/refs/tags/continuous.tar.gz",
-    "port_version": "continuous-2026-12-22"
+    "port_version": "continuous-2026-12-23"
   },
   "includes": [
     "launcher/main.lua",
