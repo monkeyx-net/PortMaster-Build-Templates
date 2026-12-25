@@ -3,13 +3,13 @@
   "name": "opensgolf.zip",
   "port_json": "new_ports/opensgolf/opensgolf/opensgolf/port.json",
   "source": {
-    "date_updated": "2026-12-23",
+    "date_updated": "2026-12-25",
     "port_exe": "opensgolf",
     "port_build": "cargo build --release --locked -p opensgolf --no-default-features --features audio",
-    "port_checksum": "d781a7b1326278f413ef829ecdc8e3d4a2fe8f45591fe3235e72b760f3b383f0",
+    "port_checksum": "ee27e006d5ddb27510bdc4aa3f46c017f08a907a8a6e5118fd0bb3c6c6f60a0d",
     "port_url": "crspytopgn/opensgolf",
-    "port_download": "https://github.com/crspytopgn/opensgolf/archive/refs/tags/v0.9.27.tar.gz",
-    "port_version": "v0.9.27"
+    "port_download": "https://github.com/crspytopgn/opensgolf/archive/refs/tags/v0.9.28.tar.gz",
+    "port_version": "v0.9.28"
   },
   "screenshot": {
     "delay": 10,
