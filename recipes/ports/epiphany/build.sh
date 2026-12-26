@@ -23,6 +23,11 @@ grep -q 'SDL_BLENDMODE_NONE' src/surface.cpp && grep -q 'SDL_BLENDMODE_NONE' src
 # Start fullscreen so the game fills the screen on KMSDRM
 sed -i 's/m_fullscreen = false;/m_fullscreen = true;/' src/epiconfig.cpp
 
+# Save directly in the port directory on level advancement and before shutdown.
+if ! patch -p1 -R -f --dry-run < "${RECIPE_DIR}/epiphany-save.patch" >/dev/null 2>&1; then
+    patch -p1 -N -r - < "${RECIPE_DIR}/epiphany-save.patch"
+fi
+
 autoreconf -fi
 ./configure LDFLAGS="-L/usr/local/lib"
 make -j$(nproc)
