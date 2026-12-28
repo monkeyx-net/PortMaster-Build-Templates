@@ -3,13 +3,13 @@
   "name": "opend2k.zip",
   "port_json": "new_ports/opend2k/opend2k/opend2k/port.json",
   "source": {
-    "date_updated": "2026-12-20",
+    "date_updated": "2026-12-28",
     "port_exe": "d2k",
     "port_build": "cmake",
-    "port_checksum": "32ff70cef42b6b7e29bcaaddf5445c5354774e52ed02d9733155a471578db000",
+    "port_checksum": "4a35f12c7750fe9206cf38e10bd2138360f1020cfa20509345de928a3aa7a1c9",
     "port_url": "OpenD2K/opend2k",
-    "port_download": "https://github.com/OpenD2K/opend2k/archive/refs/tags/v0.0.7.tar.gz",
-    "port_version": "v0.0.7"
+    "port_download": "https://github.com/OpenD2K/opend2k/archive/refs/tags/v0.0.8.tar.gz",
+    "port_version": "v0.0.8"
   },
   "includes": [
     "launcher/main.lua",
