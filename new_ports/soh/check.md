@@ -1,6 +1,6 @@
 # check_port: soh
 
-`check_port.sh soh --fix` on 2026-12-29 19:05, commit e52de5051.
+`check_port.sh soh --fix --fix-license` on 2026-12-29 19:42, commit 14fecce.
 
 **Result: ok, 8 warning(s)**
 
@@ -17,5 +17,5 @@
 
 ## Notes
 
-- aarch64 loads from libs.aarch64: libbz2.so.1 libcrypto.so.1.1 liblzma.so.5 libogg.so.0 libopusfile.so.0 libopus.so.0 libSDL2_net-2.0.so.0 libtheoradec.so.1 libzip.so.5
-- x86_64 loads from libs.x86_64: libbz2.so.1.0 liblzma.so.5 libogg.so.0 libopusfile.so.0 libopus.so.0 libSDL2_net-2.0.so.0 libzip.so.5
+- aarch64 loads from libs.aarch64: libSDL2_net-2.0.so.0 libbz2.so.1 libcrypto.so.1.1 liblzma.so.5 libogg.so.0 libopus.so.0 libopusfile.so.0 libtheoradec.so.1 libzip.so.5
+- x86_64 loads from libs.x86_64: libSDL2_net-2.0.so.0 libbz2.so.1.0 liblzma.so.5 libogg.so.0 libopus.so.0 libopusfile.so.0 libzip.so.5
