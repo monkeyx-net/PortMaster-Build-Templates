@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Nodulus.sh</path>
+    <name>Nodulus</name>
+    <desc>A puzzle game of cubes and rods, based on the mathematics of plank puzzles.
+
+Pull a rod up off the board, swing it round to bridge a new gap, and push it back down. Work your way across each grid to the green cube, over 21 increasingly tricky levels.</desc>
+    <releasedate>20171101T000000</releasedate>
+    <developer>Dan Kondratyuk</developer>
+    <publisher>Hyperparticle</publisher>
+    <genre>Puzzle</genre>
+    <image>./nodulus/cover.png</image>
+  </game>
+</gameList>

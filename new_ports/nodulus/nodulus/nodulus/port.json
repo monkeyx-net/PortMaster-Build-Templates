@@ -1,0 +1,41 @@
+{
+  "version": 4,
+  "name": "nodulus.zip",
+  "items": [
+    "Nodulus.sh",
+    "nodulus"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Nodulus",
+    "porter": [
+      "monkeyx"
+    ],
+    "desc": "A puzzle game of cubes and rods, based on the mathematics of plank puzzles. Swing and lift the rods of your island to reach the green cube, across 21 levels.",
+    "desc_md": null,
+    "inst": "Ready to run. The game is free and open source, and everything it needs is included.",
+    "inst_md": null,
+    "genres": [
+      "puzzle"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": [
+      "mono-6.12.0.122-aarch64.squashfs"
+    ],
+    "store": [
+      {
+        "name": "GitHub",
+        "gameurl": "https://github.com/Hyperparticle/nodulus",
+        "developerurl": "https://hyperparticle.com/"
+      }
+    ],
+    "availability": "free",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}

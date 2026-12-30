@@ -26,6 +26,7 @@ _Last checked: 2026-12-30_
 | Lighthouse | [lighthouse](new_ports/lighthouse) | 🟢 | [1.2.2](recipes/ports/lighthouse) | 2026-10-30 | [1.2.2](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) |
 | Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | [v0.10.36](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) | [2026-11-15](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) |
 | Manic Miner | [manicminer](new_ports/manicminer) | 🔵 | [1.1.1](recipes/ports/manicminer) | 2026-03-01 | -- | [2025-11-04](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/manicminer) |
+| -- | [nodulus](new_ports/nodulus) | 🟢 | [v1.1.1](recipes/ports/nodulus) | 2026-12-30 | -- | -- |
 | -- | [nookery](new_ports/nookery) | 🟢 | [v1.0.0](recipes/ports/nookery) | 2026-11-07 | -- | -- |
 | -- | [onsyuri](new_ports/onsyuri) | 🟢 | [v0.7.7beta](recipes/ports/onsyuri) | 2026-11-24 | -- | -- |
 | -- | [opencan](new_ports/opencan) | 🟢 | [v0.2.3](recipes/ports/opencan) | 2026-12-09 | -- | -- |
@@ -49,7 +50,7 @@ _Last checked: 2026-12-30_
 | -- | [tbftss](new_ports/tbftss) | 🟢 | [v1.5.1](recipes/ports/tbftss) | 2026-12-05 | -- | -- |
 | -- | [thelegendofedgar](new_ports/thelegendofedgar) | 🟢 | [1.38](recipes/ports/thelegendofedgar) | 2026-03-27 | -- | -- |
 
-_Checked: 40 &nbsp; 🟢 OK: 31 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
+_Checked: 41 &nbsp; 🟢 OK: 32 &nbsp; 🔵 Updates: 9 &nbsp; 🔴 Errors: 0 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach

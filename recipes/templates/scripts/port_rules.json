@@ -90,8 +90,8 @@
     "jack": "https://raw.githubusercontent.com/jackaudio/jack2/develop/COPYING",
     "dbus": "https://gitlab.freedesktop.org/dbus/dbus/-/raw/main/COPYING"
   },
-  "_dlopen_libs": "Bundled libs no port binary NEEDs but something else loads, so check_port.sh does not report them as unused. libtheoradec: the love_11.5 runtime (Love2D launcher/extract) needs it on AmberELEC.",
-  "dlopen_libs": ["^libtheoradec\\.so"],
+  "_dlopen_libs": "Bundled libs no port binary NEEDs but something else loads, so check_port.sh does not report them as unused. libtheoradec: the love_11.5 runtime (Love2D launcher/extract) needs it on AmberELEC. libFNA3D, libFAudio: Mono opens them by name for FNA games.",
+  "dlopen_libs": ["^libtheoradec\\.so", "^libFNA3D\\.so", "^libFAudio\\.so"],
   "_cfw_provided": "NEEDED entries a port can expect the CFW to provide.",
   "cfw_provided": [
     "^libc\\.so", "^libm\\.so", "^libdl\\.so", "^libpthread\\.so", "^librt\\.so", "^ld-linux",

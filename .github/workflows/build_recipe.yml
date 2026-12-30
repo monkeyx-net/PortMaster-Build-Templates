@@ -33,6 +33,7 @@ on:
           - 'lighthouse'
           - 'lix'
           - 'manicminer'
+          - 'nodulus'
           - 'nookery'
           - 'onsyuri'
           - 'opencan'
