@@ -39,6 +39,10 @@ bash "${TOOLS}/dotnet-install.sh" --channel 8.0 --install-dir "${TOOLS}/dotnet" 
 export PATH="${TOOLS}/${ZIG}:${TOOLS}/dotnet:${PATH}"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1   # no ICU needed
+# The workflow's user has no /etc/passwd entry in the container, so .NET can't create the named mutex
+# NuGet's first-run migration takes. This marker says the migration is done (there is nothing to migrate).
+mkdir -p "${HOME}/.local/share/NuGet/Migrations"
+touch "${HOME}/.local/share/NuGet/Migrations/1"
 
 # libFNA3D and libFAudio against glibc 2.17, then the game (net48, run by Mono) and its licenses
 bash tools/build_native.sh "${ARCH}"
