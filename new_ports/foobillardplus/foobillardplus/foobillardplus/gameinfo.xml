@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./FooBillard++.sh</path>
+    <name>FooBillard++</name>
+    <desc>FooBillard++ is a free 3D billiards game with 8-ball, 9-ball, snooker and carom, tournaments and computer opponents, based on Florian Berger's foobillard.</desc>
+    <releasedate>20101201T000000</releasedate>
+    <developer>Holger Schaekel, Florian Berger</developer>
+    <publisher>Holger Schaekel</publisher>
+    <genre>Sports</genre>
+    <image>./foobillardplus/cover.png</image>
+  </game>
+</gameList>
