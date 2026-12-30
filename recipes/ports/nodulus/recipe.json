@@ -1,0 +1,18 @@
+{
+  "recipe_version": 1,
+  "name": "nodulus.zip",
+  "port_json": "new_ports/nodulus/nodulus/nodulus/port.json",
+  "source": {
+    "date_updated": "2026-12-30",
+    "port_exe": "Nodulus",
+    "port_build": "tools/package.sh",
+    "port_checksum": "3e6c79e03e918f5abb466ec6adf4b5ba7c54d063ea0b131604b6b53f1af39dcf",
+    "port_url": "monkeyx-net/nodulus-fna",
+    "port_download": "https://github.com/monkeyx-net/nodulus-fna/archive/refs/tags/v1.1.1.tar.gz",
+    "port_version": "v1.1.1"
+  },
+  "test": {
+    "delay": 15,
+    "keys": "start 3 right"
+  }
+}
