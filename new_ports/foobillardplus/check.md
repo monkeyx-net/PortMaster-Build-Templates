@@ -1,12 +1,12 @@
 # check_port: foobillardplus
 
-`check_port.sh foobillardplus --fix --fix-license` on 2026-12-30 10:45, commit e32b289.
+`check_port.sh foobillardplus --fix --fix-license` on 2026-12-30 10:59, commit 19bb4bf.
 
-**Result: ok, 1 warning(s)**
+**Result: ok, 0 warning(s)**
 
-## Warnings
+## Fixed by --fix
 
-- pmcheck images.screenshot-copy (WARN): foobillardplus/screenshot.png: screenshot.png is the same file as cover.png. The screenshot shows the game running, captured on a device (4:3, 640x480); a copy of the cover tells players nothing about how it plays. Fix: Capture the game on a device and save it as screenshot.png.
+- shrink screenshot.png from 262 to 72 kB (256 colours)
 
 ## Notes
 
