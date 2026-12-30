@@ -1,29 +1,20 @@
 {
   "version": 4,
   "name": "nodulus.zip",
-  "items": [
-    "Nodulus.sh",
-    "nodulus"
-  ],
+  "items": ["Nodulus.sh", "nodulus"],
   "items_opt": [],
   "attr": {
     "title": "Nodulus",
-    "porter": [
-      "monkeyx"
-    ],
+    "porter": ["monkeyx-net"],
     "desc": "A puzzle game of cubes and rods, based on the mathematics of plank puzzles. Swing and lift the rods of your island to reach the green cube, across 21 levels.",
     "desc_md": null,
     "inst": "Ready to run. The game is free and open source, and everything it needs is included.",
     "inst_md": null,
-    "genres": [
-      "puzzle"
-    ],
+    "genres": ["puzzle"],
     "image": null,
     "rtr": true,
     "exp": false,
-    "runtime": [
-      "mono-6.12.0.122-aarch64.squashfs"
-    ],
+    "runtime": ["mono-6.12.0.122-aarch64.squashfs"],
     "store": [
       {
         "name": "GitHub",
@@ -33,9 +24,7 @@
     ],
     "availability": "free",
     "reqs": [],
-    "arch": [
-      "aarch64"
-    ],
+    "arch": ["aarch64"],
     "min_glibc": ""
   }
 }
