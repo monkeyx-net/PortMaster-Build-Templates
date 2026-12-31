@@ -26,4 +26,4 @@ On the on-screen keyboard: A types, B deletes, X adds a space, Y toggles shift, 
 
 ## Compile
 
-Nothing is compiled: the client is Lua in `lancommander/launcher/` and runs on PortMaster's `love_11.5` runtime. `recipes/ports/lancommander` only bundles `libtheoradec.so.1` for aarch64 (needed by the runtime on AmberELEC) and copies the shared on-screen keyboard (`recipes/templates/includes/launcher/osk.lua`). It tracks [LANCommander/LANCommander](https://github.com/LANCommander/LANCommander) releases for the server version it was tested with.
+Nothing is compiled: the client is Lua and runs on PortMaster's `love_11.5` runtime. Its source is `LANCommander.Launcher.Light/src` in the `light` branch of [monkeyx-net/LANCommander](https://github.com/monkeyx-net/LANCommander/tree/light), a fork of [LANCommander/LANCommander](https://github.com/LANCommander/LANCommander). `recipes/ports/lancommander` copies it to `lancommander/launcher/` and bundles `libtheoradec.so.1` for aarch64 (needed by the runtime on AmberELEC).

@@ -21,7 +21,7 @@ _Last checked: 2026-12-31_
 | -- | [goldeneye](new_ports/goldeneye) | 🟢 | [v0.7.0](recipes/ports/goldeneye) | 2026-12-09 | -- | -- |
 | -- | [gridrunner](new_ports/gridrunner) | 🟢 | [commit:5551a37](recipes/ports/gridrunner) | 2026-12-04 | -- | -- |
 | Harmonist | [harmonist](new_ports/harmonist) | 🔴 | [v1.0.3](recipes/ports/harmonist) | 2026-08-07 | -- | [2026-01-07](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/harmonist) |
-| -- | [lancommander](new_ports/lancommander) | 🟢 | [v2.2.2](recipes/ports/lancommander) | 2026-12-14 | -- | -- |
+| -- | [lancommander](new_ports/lancommander) | 🔵 | [commit:d886ffb](recipes/ports/lancommander) | 2026-12-31 | -- | -- |
 | -- | [legoisland](new_ports/legoisland) | 🟢 | [continuous-2026-12-31](recipes/ports/legoisland) | 2026-12-31 | -- | -- |
 | Lighthouse | [lighthouse](new_ports/lighthouse) | 🟢 | [1.2.2](recipes/ports/lighthouse) | 2026-10-30 | [1.2.2](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) | [2026-11-30](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/lighthouse) |
 | Lix | [lix](new_ports/lix) | 🟢 | [v0.10.36](recipes/ports/lix) | 2026-11-05 | [v0.10.36](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) | [2026-11-15](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/lix) |

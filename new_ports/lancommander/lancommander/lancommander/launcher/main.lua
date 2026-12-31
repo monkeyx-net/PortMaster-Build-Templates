@@ -1,8 +1,9 @@
--- Lightweight LANCommander client for PortMaster: sign in, browse the library, install,
--- update, uninstall and play native Linux games, with save sync and play sessions.
+-- Lightweight LANCommander client for Linux desktops and PortMaster handhelds: sign in, browse the
+-- library, install, update, uninstall and play native Linux games, with save sync and play sessions.
 --
--- usage: love launcher <gamedir>               the UI; writes conf/play.sh to start a game
---        love launcher <gamedir> --keepalive   headless helper run beside the game (keepalive.lua)
+-- usage: love src <datadir>               the UI, fullscreen; writes conf/play.sh to start a game
+--        love src <datadir> --desktop     the same in a window (lancommander-light.sh)
+--        love src <datadir> --keepalive   headless helper run beside the game (keepalive.lua)
 
 local json = require("json")
 
@@ -170,6 +171,7 @@ end
 local function expand(s, inst)
     local host = (state.server or ""):gsub("^%a+://", ""):gsub("[:/].*$", "")
     local w, h = love.graphics.getDimensions()
+    if LC_DESKTOP then w, h = love.window.getDesktopDimensions() end
     s = tostring(s or "")
     s = s:gsub("{InstallDir}", (inst.dir:gsub("%%", "%%%%")))
     s = s:gsub("{ServerAddress}", ((state.server or ""):gsub("%%", "%%%%")))
@@ -178,7 +180,7 @@ local function expand(s, inst)
     return (s:gsub("\\", "/"))
 end
 
--- Write conf/play.sh for the port script and quit; the script runs it with the keep-alive
+-- Write conf/play.sh for the start script and quit; the script runs it with the keep-alive
 -- helper and starts this launcher again afterwards, which uploads the save.
 local function start_game(id, action)
     local inst = state.installed[id]
@@ -190,7 +192,7 @@ local function start_game(id, action)
     local args = expand(json.v(action.arguments) or "", inst)
     local f = io.open(paths.play, "w")
     if not f then notify("Cannot write " .. paths.play) return end
-    -- sourced by LANCommander.sh; the arguments are shell words, as the server stores them
+    -- sourced by the start script; the arguments are shell words, as the server stores them
     f:write("# Written by the LANCommander launcher\n")
     f:write("GAME_EXE=" .. q(exe) .. "\n")
     f:write("GAME_DIR=" .. q(wd) .. "\n")
@@ -549,7 +551,12 @@ local function update_transform()
     transform.scale = s
     transform.ox = math.floor((w - VW * s) / 2)
     transform.oy = math.floor((h - VH * s) / 2)
+    local function f(px) return love.graphics.newFont(math.max(8, math.floor(px * s + 0.5))) end
+    fonts.small, fonts.normal, fonts.big, fonts.title, fonts.logo = f(13), f(17), f(22), f(22), f(36)
+    fonts.button, fonts.tiny = f(12), f(9)
 end
+
+function love.resize() update_transform() end
 
 function love.load(args)
     paths.dir = args[1] or love.filesystem.getSource() .. "/.."
@@ -562,14 +569,14 @@ function love.load(args)
     paths.state = paths.conf .. "/state.json"
     paths.play = paths.conf .. "/play.sh"
     paths.games = paths.dir .. "/games"
-    paths.covers = love.filesystem.getSource() .. "/covers"
+    -- on a desktop the source folder may be read-only. createDirectory also mounts the save
+    -- directory, which Love skips at startup when it does not exist yet
+    if LC_DESKTOP then love.filesystem.createDirectory("covers") end
+    paths.covers = (LC_DESKTOP and love.filesystem.getSaveDirectory() or love.filesystem.getSource()) .. "/covers"
     os.execute("mkdir -p " .. q(paths.conf) .. " " .. q(paths.games) .. " " .. q(paths.covers))
 
     love.keyboard.setKeyRepeat(true)
     update_transform()
-    local function f(px) return love.graphics.newFont(math.max(8, math.floor(px * transform.scale + 0.5))) end
-    fonts.small, fonts.normal, fonts.big, fonts.title, fonts.logo = f(13), f(17), f(22), f(22), f(36)
-    fonts.button, fonts.tiny = f(12), f(9)
 
     jobs = love.thread.getChannel("lc_jobs")
     results = love.thread.getChannel("lc_results")

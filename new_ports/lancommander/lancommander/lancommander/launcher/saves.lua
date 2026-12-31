@@ -10,6 +10,12 @@ local LINUX = 2
 
 function saves.q(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 
+-- os.execute returns true or the exit status (0 = success), depending on how LuaJIT was built
+local function sh(cmd)
+    local ok = os.execute(cmd)
+    return ok == true or ok == 0
+end
+
 local function v(x) if x == nil or (type(x) == "table" and next(x) == nil and getmetatable(x)) then return nil end return x end
 
 -- {InstallDir}, %VAR% (environment, %HOME%-style), backslashes to slashes
@@ -154,7 +160,8 @@ end
 -- current manifest's save paths. Returns the number of files restored.
 function saves.restore(m, install_dir, zip_path, tmp_dir)
     os.execute("rm -rf " .. saves.q(tmp_dir) .. " && mkdir -p " .. saves.q(tmp_dir))
-    if not os.execute("unzip -oq " .. saves.q(zip_path) .. " -d " .. saves.q(tmp_dir) .. " >/dev/null 2>&1") then
+    -- unzip exits with 1 for warnings only (e.g. backslashes in archives made on Windows)
+    if not sh("unzip -oq " .. saves.q(zip_path) .. " -d " .. saves.q(tmp_dir) .. " >/dev/null 2>&1; [ $? -le 1 ]") then
         return nil, "cannot extract save archive"
     end
     local root = tmp_dir .. "/Files"
@@ -171,7 +178,7 @@ function saves.restore(m, install_dir, zip_path, tmp_dir)
                 local dir = dest:match("^(.*)/[^/]*$")
                 if dir then os.execute("mkdir -p " .. saves.q(dir)) end
                 os.remove(dest)
-                if os.rename(f, dest) or os.execute("cp -f " .. saves.q(f) .. " " .. saves.q(dest)) then
+                if os.rename(f, dest) or sh("cp -f " .. saves.q(f) .. " " .. saves.q(dest)) then
                     count = count + 1
                 end
             end
