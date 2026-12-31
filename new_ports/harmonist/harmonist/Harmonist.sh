@@ -23,6 +23,7 @@ exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
 cd $GAMEDIR
 # Needed if config data binding to the conf folder
+mkdir -p "$GAMEDIR/conf"
 bind_directories ~/.local/share/$GAMEBINARY $GAMEDIR/conf
 # Needed if any extra libs addded.
 #export LD_LIBRARY_PATH="$GAMEDIR/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
@@ -37,5 +38,6 @@ else
  HEIGHT="1.00"
 fi
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
+pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH} -F -w $WIDTH -h $HEIGHT
 pm_finish

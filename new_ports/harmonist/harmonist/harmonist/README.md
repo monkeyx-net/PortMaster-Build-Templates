@@ -1,7 +1,7 @@
 ## Notes
 Thanks to [anaseto](https://codeberg.org/anaseto) for creating this game.
 
-[https://codeberg.org/anaseto/shamogu]](https://codeberg.org/anaseto/shamogu)
+[https://codeberg.org/anaseto/harmonist](https://codeberg.org/anaseto/harmonist)
 
 
 ## Controls
@@ -14,12 +14,16 @@ Thanks to [anaseto](https://codeberg.org/anaseto) for creating this game.
 | A | Start/wait |
 | B | Inventory |
 | X | Examine |
-| Y | Interact(Equip/Activate) |
+| Y | Interact (Equip/Activate) |
 | L1 | Settings/Help |
 | L2 | Message |
 | R1 | Quit |
 | R2 | Use as Y to confirm |
 
-## Compiling
+## Compile
 
+Source: [harmonist v1.0.3](https://codeberg.org/anaseto/harmonist), built with the [harmonist recipe](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/harmonist):
+
+```
 go build --tags sdl
+```

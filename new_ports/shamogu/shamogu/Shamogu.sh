@@ -18,10 +18,11 @@ source $controlfolder/control.txt
 get_controls
 
 GAMEBINARY=shamogu
-GAMEDIR=/$directory/ports/$GAMEBINARY
+GAMEDIR=/$directory/ports/shamogu
 exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
 cd $GAMEDIR
+mkdir -p "$GAMEDIR/conf"
 bind_directories ~/.local/share/$GAMEBINARY $GAMEDIR/conf
 if [ $DISPLAY_WIDTH -eq 720 ] && [ $DISPLAY_HEIGHT -eq 720 ]; then
  WIDTH="0.56"
@@ -34,5 +35,6 @@ else
  HEIGHT="1.00"
 fi
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
+pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH} -F -w $WIDTH -h $HEIGHT
 pm_finish
