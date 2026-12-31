@@ -22,7 +22,7 @@
 # builds stay correct): writes the glibc the aarch64 binaries need to attr.min_glibc in
 # port.json, letterboxes screenshot.png and cover.png to 640x480 and compresses them to <100 kB,
 # and for warnings: sets the launcher to 644, fixes shellcheck SC2188 (bare "> file"),
-# drops built-in runtimes from attr.runtime, renames LICENSE_x/LICENSE-x to LICENSE.x.txt
+# drops built-in runtimes from attr.runtime, resets items_opt null to [] and attr.image to null, renames LICENSE_x/LICENSE-x to LICENSE.x.txt
 # appends a ## Compile section to README.md if missing and moves README.md to the
 # template's ## Notes / ## Controls / ## Compile (other ## sections become ### under Notes),
 # and removes libs.<arch>/ libs that build.sh does not copy for that arch (FILES, or named
@@ -88,6 +88,12 @@ set_min_glibc() {
     fi
 }
 drop_runtime() { jq --indent 2 --arg r "$1" '.attr.runtime -= [$r]' "$pj" > "$pj.tmp" && mv "$pj.tmp" "$pj"; }
+
+# the shape PortMaster's JSON generator writes (build_release.py fills in image)
+generator_shape() {
+    jq --indent 2 'if has("items_opt") and .items_opt == null then .items_opt = [] else . end
+        | .attr.image = null' "$pj" > "$pj.tmp" && mv "$pj.tmp" "$pj"
+}
 
 # check.md, written on every exit (also the early ones)
 write_report() {
@@ -173,6 +179,12 @@ while IFS= read -r l; do err "$l"; done < <(jq -r '.attr as $a
        | "port.json attr.store entries must be objects with name/gameurl/developerurl, got \(tojson)"),
       (if $a.rtr == true and $a.availability == "paid"
        then "port.json attr.rtr is true but availability is \"paid\": the player supplies the game files, so rtr must be false" else empty end)' "$pj")
+
+# items_opt null and a filled in image come from a built ports.json (pmcheck port.json.generator).
+# A non-empty items_opt is left alone: it lists real optional items
+if fixing && jq -e '(has("items_opt") and .items_opt == null) or .attr.image != null' "$pj" > /dev/null; then
+    fixit --fix "port.json: items_opt null -> [], attr.image -> null (as the JSON generator writes them)" generator_shape
+fi
 
 # ---------------------------------------------------------------- launcher and .gptk
 # the launcher and anything it sources or hands to gptokeyb
