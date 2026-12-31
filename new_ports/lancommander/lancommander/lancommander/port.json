@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "lancommander.zip",
+  "items": [
+    "LANCommander.sh",
+    "lancommander"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "LANCommander",
+    "porter": [
+      "monkeyx-net"
+    ],
+    "desc": "A lightweight client for LANCommander, a self-hosted game distribution platform for LAN parties and home servers. Sign in to your server, install, update and play its native Linux games, with save sync and playtime tracking.",
+    "desc_md": null,
+    "inst": "Ready to run. Needs a LANCommander server on your network (plain HTTP). Only games with a native Linux build for your device run.",
+    "inst_md": null,
+    "genres": [
+      "other"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "min_glibc": ""
+  }
+}

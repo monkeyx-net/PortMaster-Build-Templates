@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./LANCommander.sh</path>
+    <name>LANCommander</name>
+    <desc>A lightweight client for LANCommander, a self-hosted game distribution platform for LAN parties and home servers. Sign in to your server, install, update and play its native Linux games, with save sync and playtime tracking.</desc>
+    <releasedate>20261126T000000</releasedate>
+    <developer>LANCommander</developer>
+    <publisher>LANCommander</publisher>
+    <genre>Other</genre>
+    <image>./lancommander/cover.png</image>
+  </game>
+</gameList>
