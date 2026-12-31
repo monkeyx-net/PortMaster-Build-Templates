@@ -1,14 +1,9 @@
 # check_port: shamogu
 
-`check_port.sh shamogu --fix --fix-license` on 2026-12-31 09:58, commit 9aff580.
+`check_port.sh shamogu --fix` on 2026-12-31 10:02, commit a7aade347.
 
-**Result: ok, 1 warning(s)**
-
-## Warnings
-
-- pmcheck port.json.generator (INFO): shamogu/port.json: port.json differs from what the JSON generator writes: items_opt is null (generator: []); image is filled in (generator: null; PortMaster-New's build_release.py writes it from screenshot/cover files and replaces whatever is here). This shape comes from a built ports.json or an installed port. Fix: Make it with https://portmaster.games/tools/json-generator/.
+**Result: ok, 0 warning(s)**
 
 ## Fixed by --fix
 
-- letterbox cover.png from 381x230 to 640x480
-- shrink cover.png from 191 to 72 kB (256 colours)
+- port.json: items_opt null -> [], attr.image -> null (as the JSON generator writes them)
