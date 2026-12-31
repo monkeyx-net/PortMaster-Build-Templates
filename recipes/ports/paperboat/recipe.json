@@ -3,13 +3,13 @@
   "name": "paperboat.zip",
   "port_json": "new_ports/paperboat/paperboat/paperboat/port.json",
   "source": {
-    "date_updated": "2026-11-17",
+    "date_updated": "2026-12-31",
     "port_exe": "Paperboat",
     "port_build": "cmake",
-    "port_checksum": "c9868e8da509d432e72bf7704e7bd4222d1b611e6ae5382ba1aa17c4e71fdb4e",
+    "port_checksum": "aef1a91433c23ccfae5b67a294e00f1a8159d818737edbb7453afe53285903b2",
     "port_url": "HarbourMasters/PaperBoat",
-    "port_version": "1.0.3",
-    "port_download": "https://github.com/HarbourMasters/PaperBoat/archive/refs/tags/1.0.3.tar.gz"
+    "port_version": "1.0.4",
+    "port_download": "https://github.com/HarbourMasters/PaperBoat/archive/refs/tags/1.0.4.tar.gz"
   },
   "includes": [
     "extract/conf.lua",
