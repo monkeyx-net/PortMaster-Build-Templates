@@ -25,6 +25,8 @@ cd $GAMEDIR
 
 $GPTOKEYB "manicminer.${DEVICE_ARCH}" -c "./manicminer.gptk" &
 
+pm_platform_helper "$GAMEDIR/manicminer.${DEVICE_ARCH}"
+
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./manicminer.${DEVICE_ARCH}
 
 pm_finish

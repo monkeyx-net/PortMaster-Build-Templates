@@ -17,6 +17,10 @@ Thanks to [Ian Murfin](https://github.com/ianmurfinxyz/space_invaders_part_ii) f
 | B | Fire |
 | L1 | Score |
 
-## Compiling
+## Compile
 
-Code refactored to work on aarch64  [https://github.com/monkeyx-net/space_invaders_part_ii](https://github.com/monkeyx-net/space_invaders_part_ii)
+GitHub Actions automatic [build](https://github.com/monkeyx-net/PortMaster-Build-Templates)
+
+Built with [PortMaster-Build-Templates](https://github.com/monkeyx-net/PortMaster-Build-Templates) from [monkeyx-net/space_invaders_part_ii](https://github.com/monkeyx-net/space_invaders_part_ii). The recipe folder [recipes/ports/sip2](https://github.com/monkeyx-net/PortMaster-Build-Templates/tree/main/recipes/ports/sip2) holds `build.sh`, which reads `recipe.json` and runs `make`. The build steps are in `build.sh`.
+
+The source is [Ian Murfin's game](https://github.com/ianmurfinxyz/space_invaders_part_ii) refactored to work on aarch64.

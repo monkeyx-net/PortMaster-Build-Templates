@@ -31,5 +31,6 @@ fi
 controls/controls.${DEVICE_ARCH} controls/controls.png
 
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
+pm_platform_helper "$GAMEDIR/$GAMEBINARY.${DEVICE_ARCH}"
 SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig" ./$GAMEBINARY.${DEVICE_ARCH}
 pm_finish
