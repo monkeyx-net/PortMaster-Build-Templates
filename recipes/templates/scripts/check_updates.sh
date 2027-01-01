@@ -25,7 +25,7 @@
 #
 # RESULTS_FILE=<path> also writes one |-separated line per port for notify_updates.sh:
 #   port, status (OK/UPDATE/ERROR/SKIP), pending (1 = newer than the PortMaster version),
-#   old version (UPDATE only), version, port_url, PortMaster version
+#   old version (UPDATE only), version, port_url, PortMaster version, PortMaster date_updated
 
 set -uo pipefail
 CURRENT_DIR="$(pwd)"
@@ -493,8 +493,8 @@ generate_report() {
             if [[ "$r_status" =~ ^(OK|UPDATE)$ && -n "$r_pm_date" && "$r_date" > "$r_pm_date" ]]; then
                 r_pending=1
             fi
-            [[ -n "${RESULTS_FILE:-}" ]] && printf '%s|%s|%s|%s|%s|%s|%s\n' \
-                "$r_name" "$r_status" "$r_pending" "$r_old" "$r_version" "$r_url" "$r_pm_raw" >> "$RESULTS_FILE"
+            [[ -n "${RESULTS_FILE:-}" ]] && printf '%s|%s|%s|%s|%s|%s|%s|%s\n' \
+                "$r_name" "$r_status" "$r_pending" "$r_old" "$r_version" "$r_url" "$r_pm_raw" "$r_pm_date" >> "$RESULTS_FILE"
             [[ "$r_status" == OK && "$r_pending" == 1 ]] && r_status=UPDATE
             case "$r_status" in
                 OK)     r_badge="🟢"; n_ok=$((n_ok+1)) ;;

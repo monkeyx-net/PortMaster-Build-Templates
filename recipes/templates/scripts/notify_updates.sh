@@ -18,7 +18,7 @@
 #
 # Usage: notify_updates.sh RESULTS_FILE [--dry-run]
 #   RESULTS_FILE  written by check_updates.sh (RESULTS_FILE=...): one line per port,
-#                 port|status|pending|old version|version|port_url|PortMaster version
+#                 port|status|pending|old version|version|port_url|PortMaster version|PortMaster date
 #   --dry-run     print the calls that would change issues or start builds instead of making them
 #
 # Needs gh (GH_TOKEN) and jq; GITHUB_REPOSITORY (and GITHUB_RUN_ID for links) from Actions.
@@ -101,7 +101,7 @@ last_release() {
 builds=()
 errors=()
 
-while IFS='|' read -r -u 3 port status pending old version url pm_version; do
+while IFS='|' read -r -u 3 port status pending old version url pm_version pm_date; do
     [[ -n "$port" ]] || continue
     if [[ "$status" == ERROR ]]; then errors+=("$port|$url"); continue; fi
     [[ "$status" =~ ^(OK|UPDATE)$ ]] || continue
@@ -130,11 +130,17 @@ while IFS='|' read -r -u 3 port status pending old version url pm_version; do
     [[ "$updated" == true ]] || continue
 
     # Issue
-    [[ -z "$old" ]] && old="${pm_version:-new}"
+    # Ports in PortMaster without a version.json there go by their PortMaster date
+    pm="not in PortMaster"
+    [[ -n "$pm_date" ]] && pm="${pm_version:-no version.json}, updated $pm_date"
+    if [[ -z "$old" ]]; then
+        old="${pm_version:-new}"
+        [[ -z "$pm_version" && -n "$pm_date" ]] && old="PortMaster $pm_date"
+    fi
     body="**$port**: \`$old\` → \`$version\`
 
 - Changes: $(changes_link "$url" "$old" "$version")
-- PortMaster version: ${pm_version:-not in PortMaster}
+- PortMaster version: $pm
 - Recipe: $SERVER/$REPO/blob/main/recipes/ports/$port/recipe.json
 - Check run: $RUN_URL
 - Auto-build: $build
