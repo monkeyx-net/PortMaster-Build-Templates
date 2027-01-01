@@ -1,0 +1,14 @@
+{
+  "recipe_version": 1,
+  "name": "stuntcarracer.zip",
+  "port_json": "new_ports/stuntcarracer/stuntcarracer/stuntcarracer/port.json",
+  "source": {
+    "date_updated": "2026-12-20",
+    "port_exe": "stuntcarracer",
+    "port_build": "cmake",
+    "port_checksum": "4a5bada6ffb9846640919ec94664e8bdc2728c480e8d3349ba24d0578df90f5b",
+    "port_url": "ptitSeb/stuntcarremake",
+    "port_version": "v0.0.4",
+    "port_download": "https://github.com/ptitSeb/stuntcarremake/archive/refs/tags/v0.0.4.tar.gz"
+  }
+}
