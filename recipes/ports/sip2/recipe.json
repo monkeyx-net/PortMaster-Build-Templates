@@ -10,5 +10,9 @@
     "port_url": "monkeyx-net/space_invaders_part_ii",
     "port_version": "commit:8ce398a",
     "port_download": "https://github.com/monkeyx-net/space_invaders_part_ii/archive/8ce398a1ffd278d5aaf1b520e0125be770f63b50.zip"
-  }
+  },
+  "includes": [
+    "extract/main.lua",
+    "extract/conf.lua"
+  ]
 }
