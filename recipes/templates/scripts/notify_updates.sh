@@ -9,10 +9,12 @@
 #     adds a comment. Close it by hand once the port is submitted to PortMaster-New or skipped.
 #   - One rolling "Recipe check errors" issue (label check-errors), rewritten each run, with a comment
 #     when a port starts failing, and closed when no errors are left.
-#   - Dispatches build_recipe.yml with auto_build=true (published as prereleases) for updated ports
-#     with no release of their new version yet. Ports that follow a branch or rolling tag (version
-#     commit:<sha> or <tag>-YYYY-MM-DD) build at most once every 7 days: while their issue is open
-#     and their version has no release, they build as soon as the last release is a week old.
+#   - Dispatches build_recipe.yml with auto_build=true (published as prereleases) for every port
+#     that is updated today or has an open issue, and has no release of its current version yet.
+#     A port whose issue carries auto-build-failed is not retried until it is rebuilt by hand
+#     (a successful build removes the label). Ports that follow a branch or rolling tag (version
+#     commit:<sha> or <tag>-YYYY-MM-DD) build at most once every 7 days: they wait until their
+#     last release is a week old.
 #   - First run (no upstream-update label yet): opens issues for the ports with an upstream update
 #     or ahead of PortMaster (🔵 in README.md) and builds nothing.
 #
@@ -85,11 +87,14 @@ if [[ "$first_run" == true ]]; then
     act gh label create "$ERROR_LABEL" --color e99695 --description "check_updates.sh could not check a recipe" --force
 fi
 
-issues=$(gh issue list --label "$UPDATE_LABEL" --state open --limit 500 --json number,title 2>/dev/null) || issues='[]'
+issues=$(gh issue list --label "$UPDATE_LABEL" --state open --limit 500 --json number,title,labels 2>/dev/null) || issues='[]'
 releases=$(gh release list --limit 1000 --json tagName,createdAt) || { echo "Could not list releases"; exit 1; }
 
-# Open issue number and title of a port ("<port>: ..."), or nothing
-issue_of() { jq -r --arg p "$1: " 'first(.[] | select(.title | startswith($p))) | "\(.number)\t\(.title)"' <<< "$issues"; }
+# Open issue number, title and whether its last auto-build failed, of a port ("<port>: ..."), or nothing
+issue_of() {
+    jq -r --arg p "$1: " 'first(.[] | select(.title | startswith($p)))
+        | "\(.number)\t\(.title)\t\(any(.labels[]; .name == "auto-build-failed"))"' <<< "$issues"
+}
 has_release() { jq -e --arg t "$(tag_of "$1" "$2")" 'any(.[]; .tagName == $t)' <<< "$releases" > /dev/null; }
 # Epoch of the port's newest release, 0 if none
 last_release() {
@@ -106,12 +111,12 @@ while IFS='|' read -r -u 3 port status pending old version url pm_version pm_dat
     if [[ "$status" == ERROR ]]; then errors+=("$port|$url"); continue; fi
     [[ "$status" =~ ^(OK|UPDATE)$ ]] || continue
 
-    IFS=$'\t' read -r issue title <<< "$(issue_of "$port")"
+    IFS=$'\t' read -r issue title failed <<< "$(issue_of "$port")"
     updated=false
     [[ "$status" == UPDATE ]] && updated=true
     [[ "$first_run" == true && "$pending" == 1 && -z "$issue" ]] && updated=true
-    # Nothing new, and no branch port waiting for its weekly build
-    [[ "$updated" == true ]] || { [[ -n "$issue" ]] && is_branch "$version"; } || continue
+    # Nothing new and no open issue: nothing to report or build
+    [[ "$updated" == true || -n "$issue" ]] || continue
 
     # Build decision
     build="not started: first run, dispatch Build Recipe by hand if wanted"
@@ -119,6 +124,8 @@ while IFS='|' read -r -u 3 port status pending old version url pm_version pm_dat
         last=$(last_release "$port")
         if has_release "$port" "$version"; then
             build="not needed: release $(tag_of "$port" "$version") exists"
+        elif [[ "$failed" == true && "$updated" == false ]]; then
+            build="not retried: the last auto-build failed, dispatch Build Recipe by hand"
         elif is_branch "$version" && (( NOW - last < WEEK )); then
             build="waiting: branch port, builds at most weekly (next on or after $(date -ud "@$((last + WEEK))" +%Y-%m-%d))"
         else
