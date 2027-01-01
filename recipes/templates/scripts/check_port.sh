@@ -645,13 +645,14 @@ else
 fi
 
 # The game's licence should be upstream's: check_port_rules.py only checks file names, so a
-# licence copied from a font or another game passes it. When no file in licenses/ matches (ignoring
-# whitespace) a licence file of upstream's source (top level and one folder down: fetch_source.sh's
+# licence copied from a font or another game passes it. When no file in licenses/ holds (ignoring
+# whitespace; a combined file may add other licences) the main licence file (LICENSE, COPYING, ...: not
+# a component's LICENSE-x) of upstream's source (top level and one folder down: fetch_source.sh's
 # source/, else check_updates.sh's archive), warn. Warning only: the port may need an older text,
 # a combined file or the developer's permission instead.
 up_tmp=$(mktemp -d)
 up_src="new_ports/$port/source"
-up_re='^[^/]+(/[^/]+)?/(licen[cs]e|copying|unlicense)[^/]*$'
+up_re='^[^/]+(/[^/]+)?/(licen[cs]e|copying|unlicense)(\.(txt|md))?$'
 if [[ -d "$up_src" ]]; then
     while IFS= read -r f; do
         mkdir -p "$up_tmp/x/$(dirname "$f")" && cp "$up_src/$f" "$up_tmp/x/$f"
@@ -672,11 +673,13 @@ fi
 mapfile -t up_lics < <(find "$up_tmp" -type f | sort)
 if (( ${#up_lics[@]} )) && [[ -d "$dir/licenses" ]]; then
     squash() { tr -s '[:space:]' ' ' < "$1" | sed 's/^ //; s/ $//'; }
-    declare -A up_text=()
-    for f in "${up_lics[@]}"; do up_text["$(squash "$f")"]=1; done
     same=""
     while IFS= read -r f; do
-        [[ -n "${up_text["$(squash "$f")"]:-}" ]] && { same=1; break; }
+        text=$(squash "$f")
+        for u in "${up_lics[@]}"; do
+            up=$(squash "$u")
+            [[ -n "$up" && "$text" == *"$up"* ]] && { same=1; break 2; }
+        done
     done < <(find "$dir/licenses" -maxdepth 1 -type f ! -name .gitkeep)
     [[ -n "$same" ]] || warn "no file in licenses/ matches upstream's licence ($(for f in "${up_lics[@]}"; do printf '%s ' "${f#"$up_tmp"/*/}"; done | sed 's/ $//')): check the game's licence is upstream's current text"
 fi
