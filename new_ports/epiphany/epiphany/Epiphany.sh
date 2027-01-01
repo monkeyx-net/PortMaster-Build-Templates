@@ -21,8 +21,8 @@ GAMEBINARY=epiphany-game
 GAMEDIR=/$directory/ports/epiphany
 : > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
-cd $GAMEDIR
-bind_files "$HOME/.epiphany" "$GAMEDIR/conf/epiphany.xml"
+cd "$GAMEDIR" || exit 1
+mkdir -p conf || exit 1
 chmod +x "./$GAMEBINARY.${DEVICE_ARCH}"
 
 $GPTOKEYB "$GAMEBINARY.${DEVICE_ARCH}" -c "./$GAMEBINARY.gptk" &
