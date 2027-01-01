@@ -5,7 +5,7 @@
   "source": {
     "date_updated": "2026-12-20",
     "port_exe": "stuntcarracer",
-    "port_build": "make LINUX=1 SDL=2",
+    "port_build": "cmake",
     "port_checksum": "4a5bada6ffb9846640919ec94664e8bdc2728c480e8d3349ba24d0578df90f5b",
     "port_url": "ptitSeb/stuntcarremake",
     "port_version": "v0.0.4",
