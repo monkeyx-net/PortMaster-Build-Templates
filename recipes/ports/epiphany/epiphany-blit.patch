@@ -1,0 +1,35 @@
+--- a/src/surface.cpp
++++ b/src/surface.cpp
+@@ -78,6 +78,9 @@
+ 			//Set pink as transparent color
+ 			SDL_SetColorKey(m_surfaces[k*num_frames_x+i].image, SDL_TRUE, SDL_MapRGB(m_surfaces[k*num_frames_x+i].image->format, 255, 0, 255));
+ 
++			//The images are opaque apart from the color key; blending too takes SDL's slow per-pixel path
++			SDL_SetSurfaceBlendMode(m_surfaces[k*num_frames_x+i].image, SDL_BLENDMODE_NONE);
++
+ 			m_surfaces[k*num_frames_x+i].pause=1;
+ 
+ 		}
+--- a/src/fonts/SFont.c
++++ b/src/fonts/SFont.c
+@@ -95,6 +95,7 @@
+     pixel = GetPixel(Surface, 0, Surface->h-1);
+     SDL_UnlockSurface(Surface);
+     SDL_SetColorKey(Surface, SDL_TRUE, pixel);
++    SDL_SetSurfaceBlendMode(Surface, SDL_BLENDMODE_NONE);
+ 
+     return Font;
+ }
+--- a/src/screen.cpp
++++ b/src/screen.cpp
+@@ -220,6 +220,10 @@
+ 	
+ 	m_world_size_x=size_x;
+ 	m_world_size_y=size_y;
++
++	// The surface is as big as the level but only this much of it is shown
++	SDL_Rect visible = {0, 0, (int)Epiconfig::instance()->get_base_screen_size_x(), (int)Epiconfig::instance()->get_base_screen_size_y()};
++	SDL_SetClipRect(m_virtual_screen, &visible);
+ }
+ 
+ 

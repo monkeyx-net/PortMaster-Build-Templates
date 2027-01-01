@@ -1,0 +1,18 @@
+{
+  "recipe_version": 1,
+  "name": "epiphany.zip",
+  "port_json": "new_ports/epiphany/epiphany/epiphany/port.json",
+  "source": {
+    "date_updated": "2026-11-07",
+    "port_exe": "epiphany-game",
+    "port_build": "",
+    "port_checksum": "cfc1ede9935453b55051677b1cb96dfcaf187b8e03a2a3e36f2dc6af59dc074d",
+    "port_url": "giuppe/epiphany-game",
+    "port_version": "v0.9.2",
+    "port_download": "https://github.com/giuppe/epiphany-game/archive/refs/tags/v0.9.2.tar.gz"
+  },
+  "test": {
+    "delay": 12,
+    "keys": "start 3 a 3"
+  }
+}
