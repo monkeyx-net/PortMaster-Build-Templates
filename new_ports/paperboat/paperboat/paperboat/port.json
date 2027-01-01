@@ -5,7 +5,7 @@
     "PaperBoat.sh",
     "paperboat"
   ],
-  "items_opt": null,
+  "items_opt": [],
   "attr": {
     "title": "PaperBoat",
     "porter": [
@@ -20,7 +20,7 @@
       "rpg",
       "adventure"
     ],
-    "image": {},
+    "image": null,
     "rtr": false,
     "exp": false,
     "runtime": [],
