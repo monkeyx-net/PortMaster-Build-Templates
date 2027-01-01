@@ -1,14 +1,14 @@
 name: PortMaster - Build Recipe v01
-run-name: PortMaster - ${{ inputs.recipe_file }} ${{ inputs.more_recipes }}
+run-name: PortMaster - ${{ inputs.recipe_file }} ${{ inputs.more_recipes }}${{ inputs.auto_build && ' (auto)' || '' }}
 
 on:
   workflow_dispatch:
     inputs:
-      MultiStageBuild:
-        description: 'Run PortMaster Update'
-        type: choice
-        options: ['Update_Port', 'New_Port']
-        default: 'Update_Port'
+      auto_build:
+        description: 'Publish as a prerelease (set by Check Recipe Updates; promote it with Promote Release)'
+        required: false
+        default: false
+        type: boolean
       recipe_file:
         description: 'Select port'
         required: true
@@ -77,6 +77,7 @@ permissions:
   packages: write
   actions: write
   checks: write
+  issues: write
 
 env:
   BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
@@ -364,9 +365,11 @@ jobs:
             done
           fi
 
+      # Auto-builds are prereleases until promoted; a manual build of the same version makes it a release
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ inputs.auto_build && 'true' || 'false' }}
         run: |
           PORT_FOLDER="${{ steps.parse-json.outputs.port_folder }}"
           PORT_VERSION="${{ steps.parse-json.outputs.port_version }}"
@@ -387,8 +390,9 @@ jobs:
 
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${PORT_FOLDER}.zip" --clobber
+            gh release edit "$TAG" --prerelease="$PRERELEASE"
           else
-            gh release create "$TAG" "${PORT_FOLDER}.zip" \
+            gh release create "$TAG" "${PORT_FOLDER}.zip" --prerelease="$PRERELEASE" \
               --title "${{ steps.parse-json.outputs.port_title }} ${PORT_VERSION}" \
               --notes "Built from ${{ steps.parse-json.outputs.port_url }} (${PORT_VERSION})"
           fi
@@ -399,6 +403,15 @@ jobs:
           name: ${{ steps.parse-json.outputs.port_folder }}-portmaster
           path: ${{ steps.parse-json.outputs.port_folder }}.zip
           retention-days: 7
+
+      # Comments on the port's open upstream-update issue, if any (auto and manual builds)
+      - name: Report to the port's issue
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          recipes/templates/scripts/report_issue.sh "${{ matrix.port }}" "${{ job.status }}" \
+            ${{ inputs.auto_build && 'prerelease' || '' }}
 
       - name: Show package info
         run: |

@@ -22,6 +22,10 @@
 # Usage:
 #   ./check_updates.sh              # check all ports
 #   ./check_updates.sh soh shamogu  # check specific ports
+#
+# RESULTS_FILE=<path> also writes one |-separated line per port for notify_updates.sh:
+#   port, status (OK/UPDATE/ERROR/SKIP), pending (1 = newer than the PortMaster version),
+#   old version (UPDATE only), version, port_url, PortMaster version
 
 set -uo pipefail
 CURRENT_DIR="$(pwd)"
@@ -401,7 +405,7 @@ check_port() {
             .source.date_updated  = $d' \
            "$recipe" > "$recipe.tmp" && mv "$recipe.tmp" "$recipe"
         echo "         recipe.json updated ($today)"
-        REPORT_ROWS+=("${port_name}|UPDATE|${upstream_version:-$stored_version}|${today}|${port_url}|${port_zip}")
+        REPORT_ROWS+=("${port_name}|UPDATE|${upstream_version:-$stored_version}|${today}|${port_url}|${port_zip}|${stored_version}")
     else
         local detail=""
         [[ "$rolling" == true ]] && upstream_version="$stored_version"
@@ -466,8 +470,8 @@ generate_report() {
         echo "|-------|------|--------|---------|--------------|------------|-----------------|"
         local n_ok=0 n_update=0
         for row in "${REPORT_ROWS[@]}"; do
-            IFS='|' read -r r_name r_status r_version r_date r_url r_zip <<< "$row"
-            local r_title="" r_pm_date="" r_pm_version="" r_pm_date_cell=""
+            IFS='|' read -r r_name r_status r_version r_date r_url r_zip r_old <<< "$row"
+            local r_title="" r_pm_date="" r_pm_version="" r_pm_raw="" r_pm_date_cell="" r_pending=0
             if [[ -f "$releases_json" && -n "$r_zip" ]]; then
                 r_title=$(jq -r --arg z "$r_zip" '.ports[$z].attr.title // empty' "$releases_json")
                 r_pm_date=$(jq -r --arg z "$r_zip" '.ports[$z].source.date_updated // empty' "$releases_json")
@@ -475,6 +479,7 @@ generate_report() {
                     local r_pm_path r_pm_url
                     r_pm_path=$(pm_port_path "$r_zip" "$releases_json")
                     r_pm_version=$(pm_version "$r_zip" "$releases_json" "$r_pm_path")
+                    r_pm_raw="$r_pm_version"
                     # Link the PM version and date to the port's folder in its PortMaster repo
                     if [[ -n "$r_pm_path" ]]; then
                         r_pm_url="https://github.com/${r_pm_path/\/main\//\/tree\/main\/}"
@@ -485,9 +490,12 @@ generate_report() {
             fi
             # Up to date with upstream, but newer than the version in PortMaster
             # (YYYY-MM-DD dates compare as strings): still needs submitting.
-            if [[ "$r_status" == OK && -n "$r_pm_date" && "$r_date" > "$r_pm_date" ]]; then
-                r_status=UPDATE
+            if [[ "$r_status" =~ ^(OK|UPDATE)$ && -n "$r_pm_date" && "$r_date" > "$r_pm_date" ]]; then
+                r_pending=1
             fi
+            [[ -n "${RESULTS_FILE:-}" ]] && printf '%s|%s|%s|%s|%s|%s|%s\n' \
+                "$r_name" "$r_status" "$r_pending" "$r_old" "$r_version" "$r_url" "$r_pm_raw" >> "$RESULTS_FILE"
+            [[ "$r_status" == OK && "$r_pending" == 1 ]] && r_status=UPDATE
             case "$r_status" in
                 OK)     r_badge="🟢"; n_ok=$((n_ok+1)) ;;
                 UPDATE) r_badge="🔵"; n_update=$((n_update+1)) ;;
@@ -542,6 +550,8 @@ if [[ $# -eq 0 ]]; then
     set -- "${@%/}"   # strip trailing slashes
     set -- "${@##*/}" # keep only basenames
 fi
+
+[[ -n "${RESULTS_FILE:-}" ]] && : > "$RESULTS_FILE"
 
 for port_name in "$@"; do
     check_port "$port_name"

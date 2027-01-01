@@ -4,9 +4,17 @@ on:
   schedule:
     - cron: '30 0 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: check and print the issues and builds it would make, without committing, touching issues or building'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  issues: write
+  actions: write
 
 jobs:
   check-updates:
@@ -31,8 +39,11 @@ jobs:
           recipes/templates/scripts/check_updates.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULTS_FILE: ${{ runner.temp }}/check_results.txt
 
+      # A dry run commits nothing: the next real run still sees the same updates
       - name: Commit updated recipes
+        if: ${{ !inputs.dry_run }}
         run: |
           git config --local user.email "tim@monkeyx.net"
           git config --local user.name "monkeyx-net"
@@ -48,3 +59,12 @@ jobs:
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Issues per updated port, the check errors issue, and the auto-build (after the push, so it
+      # builds the updated recipes)
+      - name: Open issues and start builds
+        run: |
+          recipes/templates/scripts/notify_updates.sh "$RUNNER_TEMP/check_results.txt" \
+            ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
