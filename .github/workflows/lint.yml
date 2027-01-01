@@ -1,0 +1,35 @@
+name: Lint
+
+# Static checks that need no build: recipes that cannot build (lint_recipes.sh), shell errors in the
+# scripts, and workflow mistakes. Shellcheck gates on errors only: the scripts carry style warnings.
+on:
+  push:
+    paths:
+      - 'recipes/**'
+      - '.github/workflows/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint recipes, scripts and workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Recipes
+        run: recipes/templates/scripts/lint_recipes.sh
+
+      - name: Shell scripts
+        if: ${{ !cancelled() }}
+        run: shellcheck -S error -s bash recipes/templates/scripts/*.sh recipes/ports/*/build.sh
+
+      # actionlint's own shellcheck pass is off: it reports style notes in run: blocks
+      - name: Workflows
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest -no-color -shellcheck=

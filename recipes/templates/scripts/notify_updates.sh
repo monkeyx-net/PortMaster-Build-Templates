@@ -15,6 +15,8 @@
 #     (a successful build removes the label). Ports that follow a branch or rolling tag (version
 #     commit:<sha> or <tag>-YYYY-MM-DD) build at most once every 7 days: they wait until their
 #     last release is a week old.
+#   - A port that fails lint_recipes.sh (no build.sh, no port folder, ...) is not built; the issue
+#     says why.
 #   - First run (no upstream-update label yet): opens issues for the ports with an upstream update
 #     or ahead of PortMaster (🔵 in README.md) and builds nothing.
 #
@@ -128,6 +130,8 @@ while IFS='|' read -r -u 3 port status pending old version url pm_version pm_dat
             build="not retried: the last auto-build failed, dispatch Build Recipe by hand"
         elif is_branch "$version" && (( NOW - last < WEEK )); then
             build="waiting: branch port, builds at most weekly (next on or after $(date -ud "@$((last + WEEK))" +%Y-%m-%d))"
+        elif ! lint=$(env -u GITHUB_ACTIONS "$(dirname "$0")/lint_recipes.sh" "$port"); then
+            build="not started: the recipe cannot build yet (lint_recipes.sh): $(grep -v '^lint_recipes:' <<< "$lint" | sed "s/^$port: //" | paste -sd ';' | sed 's/;/; /g')"
         else
             builds+=("$port")
             build="started as a prerelease: $SERVER/$REPO/actions/workflows/build_recipe.yml (the result is posted here)"

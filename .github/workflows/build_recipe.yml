@@ -332,6 +332,12 @@ jobs:
           fi
           recipes/templates/scripts/make_images.sh "$PORT_DIR" "${{ steps.parse-json.outputs.port_title }}"
 
+      # check_port.sh compares the game's licence with upstream's licence files
+      - name: Fetch source
+        run: |
+          recipes/templates/scripts/fetch_source.sh "${{ matrix.port }}" \
+            || echo "::warning::source not fetched, so the upstream licence was not compared"
+
       # shared includes, version.json, controls image, check_port.sh (fails the build on errors), zip
       - name: Check and package
         run: |
