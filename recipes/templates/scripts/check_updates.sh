@@ -59,10 +59,11 @@ fi
 # release); fails on anything else (rate limit, server error, timeout). Callers must treat a
 # failure as an error, not as "no release", or a rate-limited run moves tagged recipes to
 # branch commits.
+# Codeberg answers curl's default User-Agent with 403 "Access denied", so send our own.
 api_get() {
     local url="$1" out code
     shift
-    out=$(curl -s --max-time 30 "$@" -w '\n%{http_code}' "$url") || {
+    out=$(curl -s --max-time 30 -A "recipe-update-checker/1.0" "$@" -w '\n%{http_code}' "$url") || {
         echo "         API error: no response from $url" >&2; return 1; }
     code="${out##*$'\n'}"
     case "$code" in
