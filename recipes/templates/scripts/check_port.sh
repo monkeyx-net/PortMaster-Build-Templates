@@ -644,6 +644,47 @@ else
     err "no licenses/ folder"
 fi
 
+# The game's licence should be upstream's: check_port_rules.py only checks file names, so a
+# licence copied from a font or another game passes it. When no file in licenses/ holds (ignoring
+# whitespace; a combined file may add other licences) the main licence file (LICENSE, COPYING, ...: not
+# a component's LICENSE-x) of upstream's source (top level and one folder down: fetch_source.sh's
+# source/, else check_updates.sh's archive), warn. Warning only: the port may need an older text,
+# a combined file or the developer's permission instead.
+up_tmp=$(mktemp -d)
+up_src="new_ports/$port/source"
+up_re='^[^/]+(/[^/]+)?/(licen[cs]e|copying|unlicense)(\.(txt|md))?$'
+if [[ -d "$up_src" ]]; then
+    while IFS= read -r f; do
+        mkdir -p "$up_tmp/x/$(dirname "$f")" && cp "$up_src/$f" "$up_tmp/x/$f"
+    done < <(cd "$up_src" && find . -maxdepth 2 -type f | sed 's|^\./||' | sed 's|^|x/|' | grep -iE "$up_re" | sed 's|^x/||')
+else
+    for arc in "new_ports/$port"/source.tar.gz "new_ports/$port"/source.zip; do
+        [[ -f "$arc" ]] || continue
+        if [[ "$arc" == *.zip ]]; then
+            mapfile -t up_files < <(unzip -Z1 "$arc" 2>/dev/null | grep -iE "$up_re")
+            (( ${#up_files[@]} )) && unzip -qo "$arc" "${up_files[@]}" -d "$up_tmp" > /dev/null 2>&1
+        else
+            mapfile -t up_files < <(tar -tzf "$arc" 2>/dev/null | grep -iE "$up_re")
+            (( ${#up_files[@]} )) && tar -xzf "$arc" -C "$up_tmp" "${up_files[@]}" 2>/dev/null
+        fi
+        break
+    done
+fi
+mapfile -t up_lics < <(find "$up_tmp" -type f | sort)
+if (( ${#up_lics[@]} )) && [[ -d "$dir/licenses" ]]; then
+    squash() { tr -s '[:space:]' ' ' < "$1" | sed 's/^ //; s/ $//'; }
+    same=""
+    while IFS= read -r f; do
+        text=$(squash "$f")
+        for u in "${up_lics[@]}"; do
+            up=$(squash "$u")
+            [[ -n "$up" && "$text" == *"$up"* ]] && { same=1; break 2; }
+        done
+    done < <(find "$dir/licenses" -maxdepth 1 -type f ! -name .gitkeep)
+    [[ -n "$same" ]] || warn "no file in licenses/ matches upstream's licence ($(for f in "${up_lics[@]}"; do printf '%s ' "${f#"$up_tmp"/*/}"; done | sed 's/ $//')): check the game's licence is upstream's current text"
+fi
+rm -rf "$up_tmp"
+
 # ---------------------------------------------------------------- README.md
 # Reviewers want to know how the binary was built: the README ends with a ## Compile
 # section (build command, upstream source, recipe folder). Only added when missing.
