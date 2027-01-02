@@ -9,7 +9,7 @@ _Last checked: 2027-01-02_
 | Title | Port | Status | Version | Date Updated | PM Version | PM Date Updated |
 |-------|------|--------|---------|--------------|------------|-----------------|
 | -- | [animalcrossing](new_ports/animalcrossing) | 🟢 | [commit:f7fc9a1](recipes/ports/animalcrossing) | 2026-04-23 | -- | -- |
-| -- | [cm0102](new_ports/cm0102) | 🟢 | [v0.9.7](recipes/ports/cm0102) | 2027-01-01 | -- | -- |
+| -- | [cm0102](new_ports/cm0102) | 🔵 | [v0.9.8](recipes/ports/cm0102) | 2027-01-02 | -- | -- |
 | -- | [ddnet](new_ports/ddnet) | 🟢 | [20.3](recipes/ports/ddnet) | 2026-12-23 | -- | -- |
 | Defendguin | [defendguin](new_ports/defendguin) | 🔵 | [commit:556ad68](recipes/ports/defendguin) | 2026-10-15 | -- | [2026-02-14](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/defendguin) |
 | Endless Sky | [endlesssky](new_ports/endlesssky) | 🟢 | [v0.11.4](recipes/ports/endlesssky) | 2026-12-09 | -- | [2026-12-19](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/endlesssky) |
@@ -32,8 +32,8 @@ _Last checked: 2027-01-02_
 | -- | [opencan](new_ports/opencan) | 🟢 | [v0.2.3](recipes/ports/opencan) | 2026-12-09 | -- | -- |
 | -- | [opend2k](new_ports/opend2k) | 🟢 | [v0.0.8](recipes/ports/opend2k) | 2026-12-28 | -- | -- |
 | Open Golf | [opengolf](new_ports/opengolf) | 🟢 | [v0.0.4](recipes/ports/opengolf) | 2026-11-08 | [v0.0.4](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/opengolf) | [2026-11-28](https://github.com/PortsMaster/PortMaster-New/tree/main/ports/opengolf) |
-| -- | [opensgolf](new_ports/opensgolf) | 🟢 | [v1.0.3](recipes/ports/opensgolf) | 2027-01-01 | -- | -- |
-| -- | [openswos](new_ports/openswos) | 🟢 | [commit:f72f8c0](recipes/ports/openswos) | 2027-01-01 | -- | -- |
+| -- | [opensgolf](new_ports/opensgolf) | 🔵 | [v1.0.4](recipes/ports/opensgolf) | 2027-01-02 | -- | -- |
+| -- | [openswos](new_ports/openswos) | 🔵 | [commit:60f724a](recipes/ports/openswos) | 2027-01-02 | -- | -- |
 | -- | [opentennis](new_ports/opentennis) | 🟢 | [v2.5.2](recipes/ports/opentennis) | 2026-12-15 | -- | -- |
 | PaperBoat | [paperboat](new_ports/paperboat) | 🔵 | [1.0.4](recipes/ports/paperboat) | 2026-12-31 | [1.0.3](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/paperboat) | [2026-12-12](https://github.com/PortsMaster-MV/PortMaster-MV-New/tree/main/ports/paperboat) |
 | -- | [pikifen](new_ports/pikifen) | 🟢 | [1.1.1](recipes/ports/pikifen) | 2026-11-07 | -- | -- |
@@ -50,7 +50,7 @@ _Last checked: 2027-01-02_
 | -- | [tbftss](new_ports/tbftss) | 🟢 | [v1.5.1](recipes/ports/tbftss) | 2026-12-05 | -- | -- |
 | -- | [thelegendofedgar](new_ports/thelegendofedgar) | 🟢 | [1.38](recipes/ports/thelegendofedgar) | 2026-03-27 | -- | -- |
 
-_Checked: 41 &nbsp; 🟢 OK: 32 &nbsp; 🔵 Updates: 8 &nbsp; 🔴 Errors: 1 &nbsp; 🟡 Skipped: 0_
+_Checked: 41 &nbsp; 🟢 OK: 29 &nbsp; 🔵 Updates: 11 &nbsp; 🔴 Errors: 1 &nbsp; 🟡 Skipped: 0_
 <!-- PORT-STATUS-END -->
 
 ## A slightly different approach
